@@ -22,6 +22,7 @@
     <script src="data/vocab-es.js" defer></script>
     <script src="data/lessons.js" defer></script>
     <script src="data/lessons-extra.js" defer></script>
+    <script src="data/scenarios.js" defer></script>
     <script type="module" src="js/main.js"></script>
   </head>
   <body>
@@ -69,6 +70,9 @@
             </button>
             <button class="nav-item" type="button" data-nav="lessons">
               <span aria-hidden="true">▧</span> Leçons
+            </button>
+            <button class="nav-item" type="button" data-nav="chat">
+              <span aria-hidden="true">💬</span> Conversation IA
             </button>
             <button class="nav-item" type="button" data-nav="lexicon">
               <span aria-hidden="true">☰</span> Lexique
@@ -442,6 +446,68 @@
             </div>
           </section>
 
+          <section class="view" id="view-chat" aria-labelledby="chat-title" hidden>
+            <div id="chat-catalog">
+              <div class="page-heading">
+                <p class="eyebrow">PRATIQUE CONVERSATIONNELLE</p>
+                <h1 id="chat-title">Conversation IA</h1>
+                <p class="muted">Discute en <strong id="chat-lang-label">Anglais</strong> sur une thématique, puis reçois ta fiche bilan et tes révisions.</p>
+              </div>
+
+              <div class="ai-status-bar">
+                <span id="chat-provider-status">Mode démo actif</span>
+                <button class="button button-outline" id="chat-open-settings" type="button">Configurer l’IA gratuite</button>
+              </div>
+
+              <div class="scenario-grid" id="chat-scenario-grid"></div>
+
+              <div class="section-heading">
+                <div>
+                  <p class="eyebrow">BILANS ENREGISTRÉS</p>
+                  <h2>Tes fiches de fin de thématique</h2>
+                </div>
+              </div>
+              <div class="summary-history-list" id="chat-history-list"></div>
+            </div>
+
+            <div class="chat-room" id="chat-room" hidden>
+              <div class="player-header">
+                <button class="button button-outline" id="chat-back-button" type="button">
+                  <span aria-hidden="true">←</span> Thématiques
+                </button>
+                <div class="chat-room-heading">
+                  <strong id="chat-room-title">Conversation</strong>
+                  <span class="muted" id="chat-room-meta">Anglais</span>
+                </div>
+                <button class="button button-dark" id="chat-finish-button" type="button">
+                  Terminer &amp; fiche bilan ✓
+                </button>
+              </div>
+
+              <div class="chat-messages" id="chat-messages" aria-live="polite"></div>
+              <p class="audio-status" id="chat-audio-status" aria-live="polite"></p>
+              <div class="exercise-feedback hint" id="chat-error" role="alert" hidden></div>
+              <div class="chat-hints" id="chat-hints" hidden></div>
+
+              <form class="chat-composer" id="chat-form">
+                <button class="button button-outline" id="chat-hint-button" type="button" title="Obtenir des idées de réponse">💡 Indice</button>
+                <button class="icon-toggle" id="chat-mic-button" type="button" title="Dicter ta réponse" aria-label="Dicter ta réponse" hidden>🎙️</button>
+                <label class="sr-only" for="chat-input">Ton message dans la langue étudiée</label>
+                <input class="typing-input" id="chat-input" type="text" autocomplete="off" placeholder="Écris ta réponse dans la langue choisie…">
+                <button class="button button-dark" id="chat-send-button" type="submit">Envoyer</button>
+              </form>
+            </div>
+
+            <div class="chat-summary" id="chat-summary" hidden>
+              <div class="player-header">
+                <button class="button button-outline" id="chat-summary-back" type="button">
+                  <span aria-hidden="true">←</span> Retour aux thématiques
+                </button>
+              </div>
+              <article class="lesson-stage" id="chat-summary-content"></article>
+            </div>
+          </section>
+
           <section class="view" id="view-lexicon" aria-labelledby="lexicon-title" hidden>
             <div class="page-heading">
               <p class="eyebrow">CATALOGUE &amp; CARNET PERSONNEL</p>
@@ -653,8 +719,41 @@
                 <h2>Reconnaissance vocale</h2>
                 <label class="speech-rec-optin" style="margin-top: 8px;">
                   <input type="checkbox" id="settings-speech-rec-toggle">
-                  <span>Activer le bouton « 🎙️ Répéter » sur les flashcards. Sur Chrome et Edge, l’audio est envoyé aux serveurs de reconnaissance vocale du navigateur.</span>
+                  <span>Activer le bouton « 🎙️ Répéter » sur les flashcards et le micro en conversation. Sur Chrome et Edge, l’audio est envoyé aux serveurs de reconnaissance vocale du navigateur.</span>
                 </label>
+              </article>
+
+              <article class="panel-card">
+                <p class="eyebrow">TUTEUR IA (GRATUIT)</p>
+                <h2>Moteur de conversation</h2>
+                <p class="muted" id="settings-ai-help" style="margin-bottom: 12px;">Permet de discuter dans la langue choisie et de générer des fiches bilans personnalisées.</p>
+                <div class="settings-row-grid">
+                  <label class="control-field">
+                    <span>Fournisseur IA</span>
+                    <select id="settings-ai-provider">
+                      <option value="demo">Mode démo guidé (sans clé)</option>
+                      <option value="gemini">Google Gemini (gratuit — AI Studio)</option>
+                      <option value="groq">Groq (gratuit — Llama 3.3)</option>
+                      <option value="ollama">Ollama (local hors-ligne)</option>
+                    </select>
+                  </label>
+                  <label class="control-field" id="settings-ai-key-field" hidden>
+                    <span>Clé API gratuite (stockée uniquement ici)</span>
+                    <input class="typing-input" id="settings-ai-key" type="password" autocomplete="off" placeholder="Colle ta clé gratuite…">
+                  </label>
+                  <label class="control-field" id="settings-ai-ollama-field" hidden>
+                    <span>Adresse Ollama locale</span>
+                    <input class="typing-input" id="settings-ai-ollama-url" type="url" value="http://localhost:11434">
+                  </label>
+                  <label class="control-field" id="settings-ai-model-field" hidden>
+                    <span>Modèle (optionnel)</span>
+                    <input class="typing-input" id="settings-ai-model" type="text" placeholder="gemini-2.5-flash">
+                  </label>
+                </div>
+                <div class="settings-inline-actions">
+                  <button class="button button-outline" id="settings-ai-test" type="button">Tester la connexion IA</button>
+                  <span class="muted" id="settings-ai-status" aria-live="polite"></span>
+                </div>
               </article>
 
               <article class="panel-card panel-danger">

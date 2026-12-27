@@ -10,6 +10,7 @@ import {
 } from "./core/srs.js";
 import { normalizeProgress, computeStreak, computeLevel } from "./core/progress.js";
 import { checkAnswer, normalizeAnswer } from "./core/match.js";
+import { extractJsonObject, parseChatReply, normalizeSummaryReport } from "./core/ai-report.js";
 
 const results = [];
 
@@ -157,6 +158,22 @@ test("match: tolérance aux accents, à la ponctuation, aux alternatives et peti
   assert(checkAnswer("Arrivedercci", "Arrivederci").typo, "1 faute de frappe tolérée");
   assert(!checkAnswer("Bonjour", "Goodbye").ok, "mot différent refusé");
   assert(checkAnswer("Hi", "Hi / Hello").exact, "alternative / acceptée");
+});
+
+test("ai-report: extraction JSON (avec bloc markdown) et normalisation de fiche bilan", () => {
+  const raw = '```json\n{"reply":"Ciao! Come stai?","translationFr":"Salut ! Comment vas-tu ?","tipFr":""}\n```';
+  const parsed = parseChatReply(raw);
+  assertEqual(parsed.reply, "Ciao! Come stai?");
+  assertEqual(parsed.translationFr, "Salut ! Comment vas-tu ?");
+
+  const summary = normalizeSummaryReport(
+    '{"levelFeedback":"Très bien","mastered":["Salutations"],"toReview":[{"point":"Accord","correction":"Sono pronto","explanation":"Masculin"}],"vocabulary":[{"prompt":"Merci","answer":"Grazie"}]}',
+    { scenarioId: "greetings-meet", scenarioTitle: "Salutations", date: "2026-12-27", turns: 4 }
+  );
+  assertEqual(summary.scenarioId, "greetings-meet");
+  assertEqual(summary.mastered, ["Salutations"]);
+  assertEqual(summary.vocabulary.length, 1);
+  assert(extractJsonObject("texte avant {\"ok\":true} texte après").ok === true);
 });
 
 // Render results

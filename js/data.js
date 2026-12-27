@@ -5,6 +5,7 @@ const raw = window.LinguaData || {};
 export const themes = Array.isArray(raw.themes) ? raw.themes : [];
 export const decks = raw.decks || {};
 export const lessonsByLang = raw.lessons || {};
+export const scenarios = Array.isArray(raw.scenarios) ? raw.scenarios : [];
 
 export const LANGUAGE_META = {
   en: { code: "en", upper: "ANGLAIS", label: "Anglais", speech: "en-GB", greeting: "Hello!" },

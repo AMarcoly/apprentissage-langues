@@ -9,6 +9,7 @@ import {
   resetLanguageProgress
 } from "../core/progress.js";
 import { getVoicesForLang, speak, speechRecSupported } from "../services/speech.js";
+import { AI_PROVIDERS, loadAiConfig, saveAiConfig, testAiConnection } from "../services/ai.js";
 import { startSession } from "./cards.js";
 import { closeLesson } from "./lessons.js";
 
@@ -55,6 +56,20 @@ export function renderSettings() {
     els.resetLangBtn.textContent = `Réinitialiser ${meta.label.toLowerCase()}`;
     els.resetStatus.textContent = "";
   }
+
+  if (els.aiProvider) {
+    const ai = loadAiConfig();
+    const info = AI_PROVIDERS[ai.provider];
+    els.aiProvider.value = ai.provider;
+    if (document.activeElement !== els.aiApiKey) els.aiApiKey.value = ai.apiKey;
+    if (document.activeElement !== els.aiModel) els.aiModel.value = ai.model;
+    if (document.activeElement !== els.aiOllamaUrl) els.aiOllamaUrl.value = ai.ollamaUrl;
+    els.aiModel.placeholder = info.defaultModel;
+    els.aiKeyField.hidden = !info.needsKey;
+    els.aiOllamaField.hidden = ai.provider !== "ollama";
+    els.aiModelField.hidden = ai.provider === "demo";
+    els.aiHelp.textContent = info.help;
+  }
 }
 
 export function initSettings() {
@@ -72,6 +87,16 @@ export function initSettings() {
     voiceStatus: $("#settings-voice-status"),
     speechRecCard: $("#settings-speech-rec-card"),
     speechRecToggle: $("#settings-speech-rec-toggle"),
+    aiProvider: $("#settings-ai-provider"),
+    aiApiKey: $("#settings-ai-key"),
+    aiKeyField: $("#settings-ai-key-field"),
+    aiModel: $("#settings-ai-model"),
+    aiModelField: $("#settings-ai-model-field"),
+    aiOllamaUrl: $("#settings-ai-ollama-url"),
+    aiOllamaField: $("#settings-ai-ollama-field"),
+    aiHelp: $("#settings-ai-help"),
+    aiTestBtn: $("#settings-ai-test"),
+    aiStatus: $("#settings-ai-status"),
     resetLangBtn: $("#settings-reset-lang"),
     resetStatus: $("#settings-reset-status")
   });
@@ -131,6 +156,40 @@ export function initSettings() {
   els.speechRecToggle.addEventListener("change", () => {
     const enabled = els.speechRecToggle.checked;
     commit((p) => { p.settings.speechRecEnabled = enabled; });
+  });
+
+  const persistAi = () => {
+    const saved = saveAiConfig({
+      provider: els.aiProvider.value,
+      apiKey: els.aiApiKey.value,
+      model: els.aiModel.value,
+      ollamaUrl: els.aiOllamaUrl.value
+    });
+    const info = AI_PROVIDERS[saved.provider];
+    els.aiModel.placeholder = info.defaultModel;
+    els.aiKeyField.hidden = !info.needsKey;
+    els.aiOllamaField.hidden = saved.provider !== "ollama";
+    els.aiModelField.hidden = saved.provider === "demo";
+    els.aiHelp.textContent = info.help;
+    els.aiStatus.textContent = "Configuration IA enregistrée localement.";
+  };
+  els.aiProvider?.addEventListener("change", persistAi);
+  els.aiApiKey?.addEventListener("input", persistAi);
+  els.aiModel?.addEventListener("input", persistAi);
+  els.aiOllamaUrl?.addEventListener("input", persistAi);
+
+  els.aiTestBtn?.addEventListener("click", async () => {
+    const cfg = loadAiConfig();
+    els.aiTestBtn.disabled = true;
+    els.aiStatus.textContent = "Test de connexion en cours…";
+    try {
+      const res = await testAiConnection(cfg);
+      els.aiStatus.textContent = `✓ ${res.message}`;
+    } catch (error) {
+      els.aiStatus.textContent = `✕ ${error.message}`;
+    } finally {
+      els.aiTestBtn.disabled = false;
+    }
   });
 
   els.resetLangBtn.addEventListener("click", () => {

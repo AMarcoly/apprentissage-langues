@@ -11,7 +11,8 @@ Application web progressive (PWA) d’apprentissage de l’anglais, de l’itali
 - **`v2.2.0`** *(Lot B)* : notation SM-2 à 4 niveaux (`À revoir` / `Difficile` / `Bien` / `Facile`), 5 modes d’exercice (classique, sens inversé, saisie tolérante, QCM automatique, dictée audio), anneau d’objectif quotidien et entraînement oral optionnel.
 - **`v2.3.0`** *(Lot C)* : page **Statistiques** (calendrier 12 semaines, prévision 7 jours, taux de réussite, progression par thème, 8 jalons/badges) et page **Réglages** (prénom, voix & vitesse, objectifs, réinitialisation par langue).
 - **`v2.4.0`** *(Lot D)* : page **Lexique** (recherche, filtres par thème/statut, favoris, cartes difficiles, remise à zéro), **Carnet personnel** intégré au SRS et 4 leçons supplémentaires par langue (**30 leçons** au total).
-- **`v2.5.0`** *(Lot E · version actuelle)* : mode sombre (automatique ou manuel), animation de retournement des flashcards et audit d’accessibilité (tailles minimales, contrastes, lien d’évitement).
+- **`v2.5.0`** *(Lot E)* : mode sombre (automatique ou manuel), animation de retournement des flashcards et audit d’accessibilité (tailles minimales, contrastes, lien d’évitement).
+- **`v2.6.0`** *(version actuelle)* : **Tuteur IA de conversation** par thématique (10 scénarios en EN / IT / ES), compatible avec des IA gratuites (**Google Gemini**, **Groq**, **Ollama local**) + mode démo sans clé, audio/traduction/indices, et **fiche bilan** de fin de thématique (points maîtrisés, révisions à faire, vocabulaire ajoutable en 1 clic au carnet SRS).
 - **`v3`** *(prochaine étape)* : comptes utilisateurs, backend et synchronisation multi-appareils (le module `js/services/storage.js` est déjà prêt comme point d’entrée).
 
 ## Lancer et tester en local

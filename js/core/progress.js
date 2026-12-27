@@ -1,5 +1,6 @@
 import { isIsoDate, todayIso, addDaysIso } from "./dates.js";
 import { DEFAULT_EASE, MIN_EASE, MAX_EASE, MAX_INTERVAL } from "./srs.js";
+import { normalizeSummaryReport } from "./ai-report.js";
 
 export const SCHEMA_VERSION = 3;
 export const LANGUAGES = ["en", "it", "es"];
@@ -55,6 +56,7 @@ export function emptyProgress() {
     favorites: perLanguage(() => []),
     hardCards: perLanguage(() => []),
     customCards: perLanguage(() => []),
+    chatSummaries: perLanguage(() => []),
     completedLessons: perLanguage(() => []),
     history: {},
     activityDates: [],
@@ -211,6 +213,12 @@ export function normalizeProgress(saved, catalog = {}, today = todayIso()) {
     out.completedLessons[lang] = [...new Set(completed.filter((id) => allowedLessons.has(id)))];
     totalLessons += out.completedLessons[lang].length;
 
+    const rawSummaries = Array.isArray(src.chatSummaries?.[lang]) ? src.chatSummaries[lang] : [];
+    out.chatSummaries[lang] = rawSummaries
+      .filter((item) => item && typeof item === "object")
+      .slice(0, 40)
+      .map((item) => normalizeSummaryReport(item, item));
+
     const validThemeWithCustom = (theme) => validTheme(theme) || theme === "custom";
     out.activeTheme[lang] = validThemeWithCustom(src.activeTheme?.[lang]) ? src.activeTheme[lang] : "all";
 
@@ -298,6 +306,7 @@ export function resetLanguageProgress(progress, lang) {
   progress.srs[lang] = {};
   progress.favorites[lang] = [];
   progress.hardCards[lang] = [];
+  progress.chatSummaries[lang] = [];
   progress.completedLessons[lang] = [];
   progress.activeTheme[lang] = "all";
   progress.checkpoints[lang] = Object.fromEntries(CHECKPOINTS.map((name) => [name, null]));

@@ -1,4 +1,4 @@
-const CACHE_NAME = "lingua-cache-v2.5.0";
+const CACHE_NAME = "lingua-cache-v2.6.0";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -10,15 +10,18 @@ const CORE_ASSETS = [
   "./data/vocab-es.js",
   "./data/lessons.js",
   "./data/lessons-extra.js",
+  "./data/scenarios.js",
   "./js/main.js",
   "./js/data.js",
   "./js/router.js",
   "./js/core/dates.js",
   "./js/core/srs.js",
   "./js/core/match.js",
+  "./js/core/ai-report.js",
   "./js/core/progress.js",
   "./js/services/storage.js",
   "./js/services/speech.js",
+  "./js/services/ai.js",
   "./js/services/pwa.js",
   "./js/ui/dom.js",
   "./js/ui/theme.js",
@@ -26,6 +29,7 @@ const CORE_ASSETS = [
   "./js/views/path.js",
   "./js/views/cards.js",
   "./js/views/lessons.js",
+  "./js/views/chat.js",
   "./js/views/lexicon.js",
   "./js/views/stats.js",
   "./js/views/settings.js",
