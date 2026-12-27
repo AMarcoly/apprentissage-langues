@@ -1,8 +1,9 @@
-const CACHE_NAME = "lingua-cache-v3.0.0";
+const CACHE_NAME = "lingua-cache-v3.0.1";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
+  "./config.js",
   "./manifest.webmanifest",
   "./data/themes.js",
   "./data/vocab-en.js",

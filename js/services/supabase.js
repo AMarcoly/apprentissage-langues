@@ -102,12 +102,17 @@ export function getCloudStatus() {
 }
 
 function headersFor(cfg, token = null, extra = {}) {
-  return {
+  const headers = {
     apikey: cfg.anonKey,
-    Authorization: `Bearer ${token || cfg.anonKey}`,
     "Content-Type": "application/json",
     ...extra
   };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  } else if (cfg.anonKey.startsWith("eyJ")) {
+    headers.Authorization = `Bearer ${cfg.anonKey}`;
+  }
+  return headers;
 }
 
 function extractError(data, fallback) {
