@@ -1,6 +1,6 @@
 import { $, h, setContent, plural, seededShuffle } from "../ui/dom.js";
 import { getProgress, commit, saveProgress } from "../services/storage.js";
-import { deckFor, themes, themeById, cardIdsForTheme, LANGUAGE_META } from "../data.js";
+import { deckFor, cardById, themes, themeById, cardIdsForTheme, LANGUAGE_META } from "../data.js";
 import { todayIso, diffDaysIso } from "../core/dates.js";
 import {
   GRADES,
@@ -44,7 +44,9 @@ const currentCardId = () => session.queue[session.index];
 
 function currentCard() {
   const id = currentCardId();
-  return id === undefined ? null : deckFor(currentLang())[id] || null;
+  if (id === undefined) return null;
+  const p = getProgress();
+  return cardById(p.language, id, p.customCards[p.language]);
 }
 
 function snapshot() {
@@ -69,7 +71,7 @@ export function availability(themeId = currentTheme()) {
   const p = getProgress();
   const lang = p.language;
   const today = todayIso();
-  const ids = cardIdsForTheme(lang, themeId);
+  const ids = cardIdsForTheme(lang, themeId, p.customCards[lang]);
   const srsMap = p.srs[lang];
   const unseen = unseenCardIds(ids, srsMap).length;
   const newLeft = Math.max(0, p.settings.newPerDay - newCardsToday(p, lang, today));
@@ -108,7 +110,7 @@ export function startSession({ reset = false, mode = "srs", extraNew = false } =
       stats: { ...saved.stats }
     };
   } else {
-    const ids = cardIdsForTheme(lang, currentTheme());
+    const ids = cardIdsForTheme(lang, currentTheme(), p.customCards[lang]);
     const size = p.settings.sessionSize;
     let queue;
     if (mode === "practice") {
@@ -194,15 +196,17 @@ function sayCard(field, rate) {
 }
 
 function buildQcmChoices(lang, cardId) {
+  const p = getProgress();
   const deck = deckFor(lang);
-  const card = deck[cardId];
-  const sameTheme = cardIdsForTheme(lang, card.theme).filter((id) => id !== cardId);
+  const custom = p.customCards[lang] || [];
+  const card = cardById(lang, cardId, custom);
+  const sameTheme = cardIdsForTheme(lang, card.theme, custom).filter((id) => id !== cardId);
   const pool = sameTheme.length >= 3 ? sameTheme : deck.map((_, i) => i).filter((id) => id !== cardId);
   const shuffled = seededShuffle(pool.map(String), `qcm:${lang}:${cardId}:${todayIso()}`);
-  const distractorIds = shuffled.slice(0, 3).map((item) => Number(item.text));
+  const distractorIds = shuffled.slice(0, 3).map((item) => (item.text.startsWith("c-") ? item.text : Number(item.text)));
   const options = [
     { id: cardId, text: card.answer, correct: true },
-    ...distractorIds.map((id) => ({ id, text: deck[id].answer, correct: false }))
+    ...distractorIds.map((id) => ({ id, text: cardById(lang, id, custom).answer, correct: false }))
   ];
   return seededShuffle(options.map((o) => JSON.stringify(o)), `qcm-order:${lang}:${cardId}:${todayIso()}`)
     .map((item) => JSON.parse(item.text));
@@ -261,14 +265,24 @@ function populateControls() {
   const lang = p.language;
   const today = todayIso();
   const learned = new Set(p.learned[lang]);
-  const deckSize = deckFor(lang).length;
-  const totalDue = countDue(cardIdsForTheme(lang, "all"), p.srs[lang], today);
+  const custom = p.customCards[lang] || [];
+  const deckSize = deckFor(lang).length + custom.length;
+  const totalDue = countDue(cardIdsForTheme(lang, "all", custom), p.srs[lang], today);
   const options = [
     h("option", {
       value: "all",
       text: `Tous les thèmes (${learned.size}/${deckSize} appris${totalDue ? ` · ${totalDue} à revoir` : ""})`
     })
   ];
+  if (custom.length > 0) {
+    const cIds = custom.map((c) => c.id);
+    const cLearned = cIds.filter((id) => learned.has(id)).length;
+    const cDue = countDue(cIds, p.srs[lang], today);
+    options.push(h("option", {
+      value: "custom",
+      text: `Carnet personnel (${cLearned}/${cIds.length}${cDue ? ` · ${cDue} à revoir` : ""})`
+    }));
+  }
   for (const theme of themes) {
     const ids = cardIdsForTheme(lang, theme.id);
     const learnedCount = ids.filter((id) => learned.has(id)).length;

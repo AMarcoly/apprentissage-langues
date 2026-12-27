@@ -779,6 +779,61 @@ h1 { margin: 9px 0 5px; font-size: clamp(26px, 3vw, 35px); font-weight: 700; }
 .settings-field { max-width: 340px; }
 .settings-row-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
 .settings-inline-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 14px; }
+
+/* Lexicon & personal notebook */
+.custom-card-form {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 9px;
+}
+.custom-card-form button { justify-self: start; }
+.lexicon-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.lexicon-meta-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.lexicon-list { display: grid; gap: 8px; }
+.lexicon-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 15px;
+  border: 1px solid #ecece6;
+  border-radius: 11px;
+  background: rgba(255,255,255,.88);
+}
+.lexicon-main { flex: 1; min-width: 0; }
+.lexicon-words { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; font-size: 14px; }
+.lexicon-sep { color: var(--muted); }
+.lexicon-answer { color: #526849; font-weight: 700; }
+.lexicon-example { margin: 4px 0 6px; color: var(--muted); font-size: 12px; }
+.lexicon-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.lexicon-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+.icon-toggle {
+  min-width: 34px;
+  min-height: 34px;
+  border: 1px solid #e2e4dc;
+  border-radius: 8px;
+  background: #fff;
+  color: #777e88;
+  font-size: 14px;
+  display: grid;
+  place-items: center;
+}
+.icon-toggle:hover { border-color: var(--green); color: var(--ink); }
+.icon-toggle.active { background: #fdf6df; border-color: #e4c977; color: #9c7212; }
+.icon-toggle.icon-hard.active { background: #fdf0eb; border-color: #e5b3a2; color: #a6492d; }
+.lexicon-empty { padding: 24px; text-align: center; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; clip-path: inset(50%); }
 
 @media (max-width: 760px) {
@@ -806,6 +861,8 @@ h1 { margin: 9px 0 5px; font-size: clamp(26px, 3vw, 35px); font-weight: 700; }
   .card-qcm-options { grid-template-columns: 1fr; }
   .daily-goal-card { flex-wrap: wrap; }
   .daily-goal-card .button { width: 100%; }
+  .custom-card-form { grid-template-columns: 1fr; }
+  .lexicon-row { flex-direction: column; align-items: flex-start; }
   .main-nav { overflow-x: auto; justify-content: flex-start; }
   .stat-card { min-height: 111px; }
   .stat-icon { float: right; }

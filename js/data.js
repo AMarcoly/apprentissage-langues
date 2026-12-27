@@ -19,6 +19,9 @@ export const GOAL_NAMES = {
 };
 
 export function themeById(id) {
+  if (id === "custom") {
+    return { id: "custom", label: "Carnet personnel", shortLabel: "Carnet", description: "Tes mots et expressions ajoutés." };
+  }
   return themes.find((theme) => theme.id === id) || null;
 }
 
@@ -26,12 +29,22 @@ export function deckFor(lang) {
   return decks[lang] || [];
 }
 
+export function cardById(lang, id, customCards = []) {
+  if (typeof id === "string" && id.startsWith("c-")) {
+    return customCards.find((card) => card.id === id) || null;
+  }
+  return deckFor(lang)[id] || null;
+}
+
 export function lessonsFor(lang) {
   return lessonsByLang[lang] || [];
 }
 
 const themeIdCache = new Map();
-export function cardIdsForTheme(lang, themeId = "all") {
+export function cardIdsForTheme(lang, themeId = "all", customCards = []) {
+  if (themeId === "custom") {
+    return customCards.map((card) => card.id);
+  }
   const key = `${lang}:${themeId}`;
   if (!themeIdCache.has(key)) {
     const ids = [];
@@ -40,7 +53,11 @@ export function cardIdsForTheme(lang, themeId = "all") {
     });
     themeIdCache.set(key, ids);
   }
-  return themeIdCache.get(key);
+  const base = themeIdCache.get(key);
+  if (themeId === "all" && customCards.length > 0) {
+    return base.concat(customCards.map((card) => card.id));
+  }
+  return base;
 }
 
 export function catalogInfo() {

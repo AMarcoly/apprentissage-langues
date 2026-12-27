@@ -50,6 +50,9 @@ export function emptyProgress() {
     settings: defaultSettings(),
     learned: perLanguage(() => []),
     srs: perLanguage(() => ({})),
+    favorites: perLanguage(() => []),
+    hardCards: perLanguage(() => []),
+    customCards: perLanguage(() => []),
     completedLessons: perLanguage(() => []),
     history: {},
     activityDates: [],
@@ -150,16 +153,43 @@ export function normalizeProgress(saved, catalog = {}, today = todayIso()) {
   let totalLessons = 0;
   for (const lang of LANGUAGES) {
     const size = deckSizes[lang] || 0;
-    const validId = (id) => Number.isInteger(id) && id >= 0 && id < size;
+    const rawCustom = Array.isArray(src.customCards?.[lang]) ? src.customCards[lang] : [];
+    const customIds = new Set();
+    const cleanCustom = [];
+    for (const item of rawCustom) {
+      if (!item || typeof item !== "object") continue;
+      const cid = typeof item.id === "string" && /^c-[a-zA-Z0-9_-]+$/.test(item.id) ? item.id : null;
+      const prompt = typeof item.prompt === "string" ? item.prompt.trim().slice(0, 120) : "";
+      const answer = typeof item.answer === "string" ? item.answer.trim().slice(0, 120) : "";
+      if (!cid || !prompt || !answer || customIds.has(cid)) continue;
+      customIds.add(cid);
+      cleanCustom.push({
+        id: cid,
+        theme: "custom",
+        prompt,
+        answer,
+        example: typeof item.example === "string" ? item.example.trim().slice(0, 200) : "",
+        exampleFr: typeof item.exampleFr === "string" ? item.exampleFr.trim().slice(0, 200) : ""
+      });
+    }
+    out.customCards[lang] = cleanCustom;
+
+    const validId = (id) => (Number.isInteger(id) && id >= 0 && id < size) || customIds.has(id);
 
     const learned = Array.isArray(src.learned?.[lang]) ? src.learned[lang] : [];
     out.learned[lang] = [...new Set(learned.filter(validId))];
+
+    const favs = Array.isArray(src.favorites?.[lang]) ? src.favorites[lang] : [];
+    out.favorites[lang] = [...new Set(favs.filter(validId))];
+
+    const hards = Array.isArray(src.hardCards?.[lang]) ? src.hardCards[lang] : [];
+    out.hardCards[lang] = [...new Set(hards.filter(validId))];
 
     const srs = {};
     const rawSrs = src.srs?.[lang];
     if (rawSrs && typeof rawSrs === "object") {
       for (const [key, entry] of Object.entries(rawSrs)) {
-        const id = Number(key);
+        const id = customIds.has(key) ? key : Number(key);
         if (!validId(id)) continue;
         const clean = normalizeSrsEntry(entry, today);
         if (clean) srs[id] = clean;
@@ -178,7 +208,8 @@ export function normalizeProgress(saved, catalog = {}, today = todayIso()) {
     out.completedLessons[lang] = [...new Set(completed.filter((id) => allowedLessons.has(id)))];
     totalLessons += out.completedLessons[lang].length;
 
-    out.activeTheme[lang] = validTheme(src.activeTheme?.[lang]) ? src.activeTheme[lang] : "all";
+    const validThemeWithCustom = (theme) => validTheme(theme) || theme === "custom";
+    out.activeTheme[lang] = validThemeWithCustom(src.activeTheme?.[lang]) ? src.activeTheme[lang] : "all";
 
     for (const name of CHECKPOINTS) {
       const answer = src.checkpoints?.[lang]?.[name];
@@ -192,7 +223,7 @@ export function normalizeProgress(saved, catalog = {}, today = todayIso()) {
       index: clampInt(study?.index, 0, queue.length, 0),
       reviewQueue: Array.isArray(study?.reviewQueue) ? study.reviewQueue.filter(validId) : [],
       answerVisible: study?.answerVisible === true,
-      theme: validTheme(study?.theme) ? study.theme : out.activeTheme[lang],
+      theme: validThemeWithCustom(study?.theme) ? study.theme : out.activeTheme[lang],
       mode: study?.mode === "practice" ? "practice" : "srs",
       date: isIsoDate(study?.date) ? study.date : null,
       stats: {
@@ -262,6 +293,8 @@ export function resetLanguageProgress(progress, lang) {
   if (!LANGUAGES.includes(lang)) return;
   progress.learned[lang] = [];
   progress.srs[lang] = {};
+  progress.favorites[lang] = [];
+  progress.hardCards[lang] = [];
   progress.completedLessons[lang] = [];
   progress.activeTheme[lang] = "all";
   progress.checkpoints[lang] = Object.fromEntries(CHECKPOINTS.map((name) => [name, null]));

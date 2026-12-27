@@ -6,6 +6,7 @@ import { initDashboard, renderDashboard } from "./views/dashboard.js";
 import { initPath, renderPath } from "./views/path.js";
 import { initCards, renderCards, startSession } from "./views/cards.js";
 import { initLessons, renderLessonList, closeLesson, isLessonOpen } from "./views/lessons.js";
+import { initLexicon, renderLexicon } from "./views/lexicon.js";
 import { initStats, renderStats } from "./views/stats.js";
 import { initSettings, renderSettings } from "./views/settings.js";
 
@@ -18,6 +19,7 @@ function renderAll() {
   renderPath();
   renderCards();
   renderLessonList();
+  renderLexicon();
   renderStats();
   renderSettings();
 }
@@ -27,6 +29,7 @@ initDashboard();
 initPath();
 initCards();
 initLessons();
+initLexicon();
 initStats();
 initSettings();
 
@@ -49,6 +52,7 @@ registerView("lessons", {
   onEnter: () => { if (!isLessonOpen()) renderLessonList(); },
   onLeave: () => { if (isLessonOpen()) closeLesson(); }
 });
+registerView("lexicon", { onEnter: renderLexicon });
 registerView("stats", { onEnter: renderStats });
 registerView("settings", { onEnter: renderSettings });
 

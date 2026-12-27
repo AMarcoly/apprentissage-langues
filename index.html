@@ -21,6 +21,7 @@
     <script src="data/vocab-it.js" defer></script>
     <script src="data/vocab-es.js" defer></script>
     <script src="data/lessons.js" defer></script>
+    <script src="data/lessons-extra.js" defer></script>
     <script type="module" src="js/main.js"></script>
   </head>
   <body>
@@ -66,6 +67,9 @@
             </button>
             <button class="nav-item" type="button" data-nav="lessons">
               <span aria-hidden="true">▧</span> Leçons
+            </button>
+            <button class="nav-item" type="button" data-nav="lexicon">
+              <span aria-hidden="true">☰</span> Lexique
             </button>
             <button class="nav-item" type="button" data-nav="stats">
               <span aria-hidden="true">◔</span> Statistiques
@@ -433,6 +437,60 @@
                 <button class="button button-outline" id="lesson-prev-button" type="button">Précédent</button>
                 <button class="button button-dark" id="lesson-next-button" type="button">Continuer <span aria-hidden="true">→</span></button>
               </div>
+            </div>
+          </section>
+
+          <section class="view" id="view-lexicon" aria-labelledby="lexicon-title" hidden>
+            <div class="page-heading">
+              <p class="eyebrow">CATALOGUE &amp; CARNET PERSONNEL</p>
+              <h1 id="lexicon-title">Lexique</h1>
+              <p class="muted">Explore les 500 mots de <strong id="lexicon-lang-label">Anglais</strong> et ajoute tes propres expressions.</p>
+            </div>
+
+            <article class="panel-card" style="margin-bottom: 16px;">
+              <p class="eyebrow">CARNET PERSONNEL</p>
+              <h2>Ajouter un mot ou une expression</h2>
+              <form class="custom-card-form" id="custom-card-form">
+                <input class="typing-input" id="custom-prompt" type="text" required maxlength="120" placeholder="En français (ex. À tout à l’heure)">
+                <input class="typing-input" id="custom-answer" type="text" required maxlength="120" placeholder="Traduction (ex. See you in a bit)">
+                <input class="typing-input" id="custom-example" type="text" maxlength="200" placeholder="Phrase d’exemple (optionnel)">
+                <input class="typing-input" id="custom-example-fr" type="text" maxlength="200" placeholder="Traduction de l’exemple (optionnel)">
+                <button class="button button-dark" type="submit">+ Ajouter au carnet</button>
+              </form>
+              <p class="muted" id="custom-card-status" aria-live="polite" style="margin-top: 8px;"></p>
+            </article>
+
+            <div class="lexicon-toolbar">
+              <label class="control-field">
+                <span>Rechercher</span>
+                <input class="typing-input" id="lexicon-search" type="search" placeholder="Mot français, traduction ou exemple…">
+              </label>
+              <label class="control-field control-field-mode">
+                <span>Thème</span>
+                <select id="lexicon-theme-filter"></select>
+              </label>
+              <label class="control-field control-field-small">
+                <span>Statut</span>
+                <select id="lexicon-status-filter">
+                  <option value="all">Tous</option>
+                  <option value="due">À réviser</option>
+                  <option value="new">Nouveaux</option>
+                  <option value="learning">À consolider</option>
+                  <option value="review">En révision</option>
+                  <option value="mastered">Maîtrisés</option>
+                  <option value="favorite">Favoris ★</option>
+                  <option value="hard">Difficiles ⚑</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="lexicon-meta-bar">
+              <span class="muted" id="lexicon-count">500 mots trouvés</span>
+              <span class="muted" id="lexicon-audio-status" aria-live="polite"></span>
+            </div>
+            <div class="lexicon-list" id="lexicon-list"></div>
+            <div class="study-actions" style="justify-content: center;">
+              <button class="button button-outline" id="lexicon-more-button" type="button" hidden>Afficher plus</button>
             </div>
           </section>
 
