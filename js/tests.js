@@ -12,6 +12,7 @@ import { normalizeProgress, computeStreak, computeLevel } from "./core/progress.
 import { checkAnswer, normalizeAnswer } from "./core/match.js";
 import { extractJsonObject, parseChatReply, normalizeSummaryReport } from "./core/ai-report.js";
 import { mergeProgress } from "./core/merge.js";
+import { resolveDifficulty, cardIdsForDifficulty } from "./core/difficulty.js";
 
 const results = [];
 
@@ -224,6 +225,19 @@ test("merge: fusion intelligente hors-ligne (union des mots, leçons, carnet, fi
   assertEqual(merged.customCards.en.length, 2, "union du carnet personnel");
   assertEqual(merged.history["2026-12-27"].en, { r: 8, c: 7, n: 4, l: 1 }, "max par compteur journalier");
   assertEqual(merged.activityDates, ["2026-12-26", "2026-12-27"]);
+});
+
+test("difficulty: filtrage par niveau (A1, B2, Auto) et mode saisie strict B2", () => {
+  const all50 = Array.from({ length: 50 }, (_, i) => i);
+  const a1 = resolveDifficulty("A1", "DÉBUTANT");
+  const b2 = resolveDifficulty("B2", "DÉBUTANT");
+  const auto = resolveDifficulty("auto", "INTERMÉDIAIRE");
+
+  assertEqual(cardIdsForDifficulty(all50, a1).length, 15, "A1 cible les 15 mots essentiels du thème");
+  assertEqual(cardIdsForDifficulty(all50, b2).length, 25, "B2 cible les 25 mots avancés du thème");
+  assertEqual(cardIdsForDifficulty(all50, auto).length, 50, "Auto conserve tout le thème");
+  assertEqual(auto.code, "B1");
+  assert(b2.strictTyping === true && !checkAnswer("Arrivedercci", "Arrivederci", { strict: true }).ok, "B2 refuse les fautes de frappe");
 });
 
 // Render results

@@ -1,4 +1,4 @@
-const CACHE_NAME = "lingua-cache-v3.1.1";
+const CACHE_NAME = "lingua-cache-v3.2.0";
 const ALLOWED_FONT_ORIGINS = new Set([
   "https://fonts.googleapis.com",
   "https://fonts.gstatic.com"
@@ -22,6 +22,7 @@ const CORE_ASSETS = [
   "./js/core/dates.js",
   "./js/core/srs.js",
   "./js/core/match.js",
+  "./js/core/difficulty.js",
   "./js/core/ai-report.js",
   "./js/core/merge.js",
   "./js/core/progress.js",

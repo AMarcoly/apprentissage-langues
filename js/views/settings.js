@@ -8,6 +8,7 @@ import {
   THEME_MODES,
   resetLanguageProgress
 } from "../core/progress.js";
+import { DIFFICULTY_MODES } from "../core/difficulty.js";
 import { getVoicesForLang, speak, speechRecSupported } from "../services/speech.js";
 import { AI_PROVIDERS, loadAiConfig, saveAiConfig, testAiConnection } from "../services/ai.js";
 import {
@@ -51,6 +52,7 @@ export function renderSettings() {
   els.dailyGoal.value = String(p.settings.dailyGoal);
   els.newPerDay.value = String(p.settings.newPerDay);
   els.sessionSize.value = String(p.settings.sessionSize);
+  if (els.difficulty) els.difficulty.value = p.settings.difficulty || "auto";
   if (els.themeMode) els.themeMode.value = p.settings.themeMode || "auto";
   els.speechRate.value = String(p.settings.speechRate);
   els.speechRateValue.textContent = `${Math.round(p.settings.speechRate * 100)} %`;
@@ -106,6 +108,7 @@ export function initSettings() {
     dailyGoal: $("#settings-daily-goal"),
     newPerDay: $("#settings-new-per-day"),
     sessionSize: $("#settings-session-size"),
+    difficulty: $("#settings-difficulty"),
     voiceLangLabel: $("#settings-voice-lang"),
     voiceSelect: $("#settings-voice-select"),
     speechRate: $("#settings-speech-rate"),
@@ -169,6 +172,13 @@ export function initSettings() {
     const val = Number(els.sessionSize.value);
     if (!SESSION_SIZES.includes(val)) return;
     commit((p) => { p.settings.sessionSize = val; });
+  });
+
+  els.difficulty?.addEventListener("change", () => {
+    const val = els.difficulty.value;
+    if (!DIFFICULTY_MODES.includes(val)) return;
+    commit((p) => { p.settings.difficulty = val; });
+    startSession({ reset: true });
   });
 
   els.voiceSelect.addEventListener("change", () => {

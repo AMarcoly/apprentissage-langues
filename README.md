@@ -13,7 +13,9 @@ Application web progressive (PWA) d’apprentissage de l’anglais, de l’itali
 - **`v2.4.0`** : page **Lexique**, **Carnet personnel** intégré au SRS et 10 leçons par langue (30 au total).
 - **`v2.5.0`** : mode sombre (automatique/manuel), animation des cartes et audit d’accessibilité.
 - **`v2.6.0`** : **Tuteur IA de conversation** par thématique (10 scénarios EN/IT/ES, Gemini/Groq/Ollama gratuits + mode démo) et **fiches bilans** avec ajout en 1 clic au carnet SRS.
-- **`v3.0.0`** *(version actuelle)* : **Comptes utilisateurs & synchronisation multi-appareils Supabase** avec **fusion intelligente hors-ligne** (union des mots, leçons, carnet, fiches IA et meilleure progression SRS).
+- **`v3.0.0`** : **Comptes utilisateurs & synchronisation multi-appareils Supabase** avec **fusion intelligente hors-ligne**.
+- **`v3.1.1`** : connexion **Google OAuth PKCE** + durcissement sécurité (CSP stricte, Service Worker sans cache API, moindres privilèges Postgres).
+- **`v3.2.0`** *(version actuelle)* : **niveaux de difficulté sélectionnables** (`Auto`, `A1`, `A2`, `B1`, `B2` impactant le vocabulaire, la rigueur de saisie, la vitesse audio, les leçons et le tuteur IA) + **refonte responsive** PC, tablette, iPhone (`viewport-fit=cover`, safe-area, anti-zoom iOS) et Android (barre de navigation inférieure tactile).
 
 ## Lancer en local
 

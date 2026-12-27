@@ -3,6 +3,7 @@ import { getProgress, commit } from "../services/storage.js";
 import { scenarios, LANGUAGE_META } from "../data.js";
 import { todayIso } from "../core/dates.js";
 import { computeLevel, recordActivity } from "../core/progress.js";
+import { DIFFICULTY_MODES, resolveDifficulty } from "../core/difficulty.js";
 import { speak, cancelSpeech, speechRecSupported, listenOnce, stopListening } from "../services/speech.js";
 import {
   AI_PROVIDERS,
@@ -103,7 +104,7 @@ async function handleSend() {
   const p = getProgress();
   const lang = p.language;
   const langLabel = LANGUAGE_META[lang].label;
-  const level = computeLevel(p, lang);
+  const diff = resolveDifficulty(p.settings.difficulty, computeLevel(p, lang));
 
   messages.push({ role: "user", content: text });
   els.input.value = "";
@@ -114,7 +115,14 @@ async function handleSend() {
 
   try {
     const history = messages.map((m) => ({ role: m.role, content: m.content }));
-    const res = await sendChatTurn({ lang, langLabel, level, scenario: activeScenario, history });
+    const res = await sendChatTurn({
+      lang,
+      langLabel,
+      level: diff.label,
+      difficultyStyle: diff.aiStyle,
+      scenario: activeScenario,
+      history
+    });
     messages.push({
       role: "assistant",
       content: res.reply,
@@ -208,6 +216,7 @@ function renderCatalog() {
   const practicedIds = new Set(summaries.map((s) => s.scenarioId));
 
   els.langLabel.textContent = meta.label;
+  if (els.difficultySelect) els.difficultySelect.value = p.settings.difficulty || "auto";
   els.providerStatus.textContent = cfg.provider === "demo"
     ? "Mode démo actif (sans clé) — configure Google Gemini, Groq ou Ollama gratuitement dans Réglages pour des conversations 100 % libres."
     : `Moteur actif : ${provider.label}`;
@@ -268,8 +277,9 @@ function renderChatRoom() {
   const lang = p.language;
   const userTurns = messages.filter((m) => m.role === "user").length;
 
+  const diff = resolveDifficulty(p.settings.difficulty, computeLevel(p, lang));
   els.roomTitle.textContent = `${activeScenario.icon} ${activeScenario.title}`;
-  els.roomMeta.textContent = `${LANGUAGE_META[lang].label} · Niveau ${computeLevel(p, lang)} · ${plural(userTurns, "échange")}`;
+  els.roomMeta.textContent = `${LANGUAGE_META[lang].label} · ${diff.label} · ${plural(userTurns, "échange")}`;
   els.finishBtn.disabled = busy;
   els.hintBtn.disabled = busy;
   els.sendBtn.disabled = busy;
@@ -484,6 +494,7 @@ export function initChat() {
   Object.assign(els, {
     catalog: $("#chat-catalog"),
     langLabel: $("#chat-lang-label"),
+    difficultySelect: $("#chat-difficulty-select"),
     providerStatus: $("#chat-provider-status"),
     scenarioGrid: $("#chat-scenario-grid"),
     historyList: $("#chat-history-list"),
@@ -505,6 +516,11 @@ export function initChat() {
   });
 
   $("#chat-open-settings").addEventListener("click", () => showView("settings"));
+  els.difficultySelect?.addEventListener("change", () => {
+    const mode = els.difficultySelect.value;
+    if (!DIFFICULTY_MODES.includes(mode)) return;
+    commit((p) => { p.settings.difficulty = mode; });
+  });
   $("#chat-back-button").addEventListener("click", closeChat);
   $("#chat-summary-back").addEventListener("click", closeChat);
   els.hintBtn.addEventListener("click", handleHint);

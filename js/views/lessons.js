@@ -1,7 +1,8 @@
 import { $, h, setContent, withArrow, seededShuffle } from "../ui/dom.js";
 import { getProgress, commit } from "../services/storage.js";
 import { lessonsFor, LANGUAGE_META } from "../data.js";
-import { LANGUAGES, dayLog, recordActivity } from "../core/progress.js";
+import { LANGUAGES, dayLog, recordActivity, computeLevel } from "../core/progress.js";
+import { resolveDifficulty } from "../core/difficulty.js";
 import { todayIso } from "../core/dates.js";
 import { speak, speakSequence, cancelSpeech } from "../services/speech.js";
 import { showView } from "../router.js";
@@ -71,14 +72,18 @@ export function renderLessonList() {
   const p = getProgress();
   const lessons = lessonsFor(p.language);
   const completed = new Set(p.completedLessons[p.language]);
+  const diff = resolveDifficulty(p.settings.difficulty, computeLevel(p, p.language));
   const cards = [];
 
   for (const lesson of lessons) {
     const isDone = completed.has(lesson.id);
     const isGoalMatch = lesson.goal === p.goal;
+    const isLevelMatch = diff.lessonIds.includes(lesson.id);
     const tagEls = [];
     if (isDone) {
       tagEls.push(h("span", { class: "tag-done", text: "Terminée ✓" }));
+    } else if (isLevelMatch) {
+      tagEls.push(h("span", { class: "tag-level", text: `Niveau ${diff.code}` }));
     } else if (isGoalMatch) {
       tagEls.push(h("span", { class: "tag-goal", text: "Adaptée à ton objectif" }));
     }

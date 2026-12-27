@@ -4,6 +4,7 @@ import { deckFor, lessonsFor, themes, cardIdsForTheme, LANGUAGE_META } from "../
 import { todayIso } from "../core/dates.js";
 import { countDue } from "../core/srs.js";
 import { computeStreak, computeLevel, newCardsToday, reviewsToday } from "../core/progress.js";
+import { DIFFICULTY_MODES, resolveDifficulty } from "../core/difficulty.js";
 import { showView } from "../router.js";
 import { startSession } from "./cards.js";
 import { openLesson, closeLesson } from "./lessons.js";
@@ -87,6 +88,7 @@ export function renderDashboard() {
   const newLeft = Math.max(0, p.settings.newPerDay - newCardsToday(p, lang, today));
   const streak = computeStreak(p.activityDates, today);
   const level = computeLevel(p, lang);
+  const diff = resolveDifficulty(p.settings.difficulty, level);
   const name = p.settings.profileName;
   if (els.welcomeTitle) {
     els.welcomeTitle.textContent = name ? `Bonjour ${name} ! ` : "Bonjour ! ";
@@ -112,11 +114,12 @@ export function renderDashboard() {
   }
 
   els.goal.value = p.goal;
-  els.heroLanguage.textContent = `${meta.upper} · ${level}`;
+  if (els.difficulty) els.difficulty.value = p.settings.difficulty || "auto";
+  els.heroLanguage.textContent = `${meta.upper} · ${diff.badge}${diff.manual ? "" : " (AUTO)"}`;
   els.heroGreeting.textContent = meta.greeting;
   els.heroSummary.textContent = dueCount > 0
-    ? `${plural(dueCount, "mot t’attend", "mots t’attendent")} en révision espacée aujourd’hui.`
-    : `Explore les ${deck.length} mots essentiels (${plural(newLeft, "nouveau mot", "nouveaux mots")} disponibles aujourd’hui) et les ${lessons.length} leçons interactives.`;
+    ? `${plural(dueCount, "mot t’attend", "mots t’attendent")} en révision espacée aujourd’hui · ${diff.shortDesc}`
+    : `${diff.shortDesc} (${plural(newLeft, "nouveau mot", "nouveaux mots")} dispo. aujourd’hui)`;
   els.welcomeSubtitle.textContent = streak.studiedToday
     ? "Tu as déjà pratiqué aujourd’hui — continue si tu en as envie !"
     : "Prêt à faire un petit pas aujourd’hui ?";
@@ -162,6 +165,7 @@ export function renderDashboard() {
 export function initDashboard() {
   Object.assign(els, {
     goal: $("#goal-select"),
+    difficulty: $("#difficulty-select"),
     welcomeTitle: $("#welcome-title"),
     avatar: $("#profile-avatar"),
     welcomeSubtitle: $("#welcome-subtitle"),
@@ -193,6 +197,13 @@ export function initDashboard() {
   els.goal.addEventListener("change", () => {
     const goal = els.goal.value;
     commit((p) => { p.goal = goal; });
+  });
+
+  els.difficulty?.addEventListener("change", () => {
+    const mode = els.difficulty.value;
+    if (!DIFFICULTY_MODES.includes(mode)) return;
+    commit((p) => { p.settings.difficulty = mode; });
+    startSession({ reset: true });
   });
 
   els.nextButton.addEventListener("click", () => nextStepAction());

@@ -1,6 +1,7 @@
 import { isIsoDate, todayIso, addDaysIso } from "./dates.js";
 import { DEFAULT_EASE, MIN_EASE, MAX_EASE, MAX_INTERVAL } from "./srs.js";
 import { normalizeSummaryReport } from "./ai-report.js";
+import { DIFFICULTY_MODES } from "./difficulty.js";
 
 export const SCHEMA_VERSION = 3;
 export const LANGUAGES = ["en", "it", "es"];
@@ -28,7 +29,8 @@ export function defaultSettings() {
     profileName: "",
     speechRate: 1,
     voiceUri: { en: "", it: "", es: "" },
-    themeMode: "auto"
+    themeMode: "auto",
+    difficulty: "auto"
   };
 }
 
@@ -147,6 +149,7 @@ export function normalizeProgress(saved, catalog = {}, today = todayIso()) {
     }
   }
   if (THEME_MODES.includes(settings.themeMode)) out.settings.themeMode = settings.themeMode;
+  if (DIFFICULTY_MODES.includes(settings.difficulty)) out.settings.difficulty = settings.difficulty;
 
   if (src.history && typeof src.history === "object") {
     for (const [date, day] of Object.entries(src.history)) {

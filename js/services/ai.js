@@ -205,7 +205,7 @@ function demoReply(scenario, lang, userTurnsCount) {
   };
 }
 
-export async function sendChatTurn({ lang, langLabel, level, scenario, history }) {
+export async function sendChatTurn({ lang, langLabel, level, difficultyStyle, scenario, history }) {
   const config = loadAiConfig();
   const userTurns = history.filter((m) => m.role === "user").length;
   if (config.provider === "demo") {
@@ -215,12 +215,13 @@ export async function sendChatTurn({ lang, langLabel, level, scenario, history }
   const systemPrompt = [
     `Tu es un tuteur bienveillant de ${langLabel} pour un apprenant francophone de niveau ${level}.`,
     `Thématique : "${scenario.title}". Ton rôle : ${scenario.role}. Objectif de la discussion : ${scenario.objective}.`,
+    difficultyStyle ? `Consigne de difficulté (${level}) : ${difficultyStyle}.` : "",
     `Règles strictes :`,
-    `- Réponds UNIQUEMENT en ${langLabel} dans le champ "reply" (1 à 3 phrases naturelles adaptées au niveau ${level}, termine par une question simple pour relancer la conversation).`,
+    `- Réponds UNIQUEMENT en ${langLabel} dans le champ "reply", adapté au niveau ${level}, et termine par une question pour relancer la conversation.`,
     `- Donne la traduction française fidèle de ta réponse dans "translationFr".`,
     `- Si l’apprenant a fait une faute notable dans son dernier message, donne un conseil très court et bienveillant en français dans "tipFr", sinon laisse "".`,
     `- Réponds STRICTEMENT avec un objet JSON valide : {"reply":"...","translationFr":"...","tipFr":"..."}.`
-  ].join("\n");
+  ].filter(Boolean).join("\n");
 
   const raw = await invokeModel(config, systemPrompt, history, { temperature: 0.65, jsonMode: true });
   return parseChatReply(raw);

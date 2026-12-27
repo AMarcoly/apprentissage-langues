@@ -34,7 +34,7 @@ function candidateForms(expected) {
   return [...forms].map(normalizeAnswer).filter(Boolean);
 }
 
-export function checkAnswer(input, expected) {
+export function checkAnswer(input, expected, { strict = false } = {}) {
   const userNorm = normalizeAnswer(input);
   const candidates = candidateForms(expected);
   if (!userNorm || !candidates.length) {
@@ -44,6 +44,9 @@ export function checkAnswer(input, expected) {
     if (userNorm === target) {
       return { ok: true, exact: true, typo: false, distance: 0 };
     }
+  }
+  if (strict) {
+    return { ok: false, exact: false, typo: false, distance: 1 };
   }
   let best = Infinity;
   for (const target of candidates) {

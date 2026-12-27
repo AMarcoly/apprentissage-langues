@@ -2,7 +2,7 @@
 <html lang="fr">
   <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta
       http-equiv="Content-Security-Policy"
@@ -105,14 +105,26 @@
                 <h1 id="welcome-title">Bonjour ! <span aria-hidden="true">☀️</span></h1>
                 <p class="muted" id="welcome-subtitle">Prêt à faire un petit pas aujourd’hui ?</p>
               </div>
-              <label class="goal-control">
-                <span>Mon objectif</span>
-                <select id="goal-select">
-                  <option value="daily">Parler au quotidien</option>
-                  <option value="travel">Voyager</option>
-                  <option value="work">Travailler dans cette langue</option>
-                </select>
-              </label>
+              <div class="welcome-controls">
+                <label class="goal-control">
+                  <span>Niveau de difficulté</span>
+                  <select id="difficulty-select">
+                    <option value="auto">Automatique (adaptatif)</option>
+                    <option value="A1">A1 · Débutant</option>
+                    <option value="A2">A2 · Élémentaire</option>
+                    <option value="B1">B1 · Intermédiaire</option>
+                    <option value="B2">B2 · Avancé (immersion)</option>
+                  </select>
+                </label>
+                <label class="goal-control">
+                  <span>Mon objectif</span>
+                  <select id="goal-select">
+                    <option value="daily">Parler au quotidien</option>
+                    <option value="travel">Voyager</option>
+                    <option value="work">Travailler dans cette langue</option>
+                  </select>
+                </label>
+              </div>
             </div>
 
             <div class="hero-card">
@@ -312,6 +324,16 @@
                 <select id="theme-select"></select>
               </label>
               <label class="control-field control-field-mode">
+                <span>Niveau</span>
+                <select id="cards-difficulty-select">
+                  <option value="auto">Auto (500 mots)</option>
+                  <option value="A1">A1 · Débutant</option>
+                  <option value="A2">A2 · Élémentaire</option>
+                  <option value="B1">B1 · Intermédiaire</option>
+                  <option value="B2">B2 · Avancé</option>
+                </select>
+              </label>
+              <label class="control-field control-field-mode">
                 <span>Mode</span>
                 <select id="exercise-mode-select">
                   <option value="classic">Flashcard (FR → Langue)</option>
@@ -341,6 +363,7 @@
               </label>
               <div class="srs-pill" id="srs-status-pill">0 à réviser aujourd’hui</div>
             </div>
+            <p class="difficulty-hint" id="cards-difficulty-hint"></p>
 
             <div class="study-wrap">
               <div class="study-meta">
@@ -464,7 +487,17 @@
 
               <div class="ai-status-bar">
                 <span id="chat-provider-status">Mode démo actif</span>
-                <button class="button button-outline" id="chat-open-settings" type="button">Configurer l’IA gratuite</button>
+                <div class="ai-status-actions">
+                  <label class="sr-only" for="chat-difficulty-select">Niveau de la conversation</label>
+                  <select class="language-select chat-diff-select" id="chat-difficulty-select">
+                    <option value="auto">Niveau : Auto</option>
+                    <option value="A1">Niveau : A1 Débutant</option>
+                    <option value="A2">Niveau : A2 Élémentaire</option>
+                    <option value="B1">Niveau : B1 Intermédiaire</option>
+                    <option value="B2">Niveau : B2 Avancé</option>
+                  </select>
+                  <button class="button button-outline" id="chat-open-settings" type="button">Configurer l’IA</button>
+                </div>
               </div>
 
               <div class="scenario-grid" id="chat-scenario-grid"></div>
@@ -755,6 +788,16 @@
                       <option value="10">10 cartes</option>
                       <option value="15">15 cartes</option>
                       <option value="20">20 cartes</option>
+                    </select>
+                  </label>
+                  <label class="control-field">
+                    <span>Niveau de difficulté</span>
+                    <select id="settings-difficulty">
+                      <option value="auto">Automatique (selon progression)</option>
+                      <option value="A1">A1 · Débutant</option>
+                      <option value="A2">A2 · Élémentaire</option>
+                      <option value="B1">B1 · Intermédiaire</option>
+                      <option value="B2">B2 · Avancé (strict)</option>
                     </select>
                   </label>
                 </div>

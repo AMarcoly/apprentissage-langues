@@ -19,10 +19,12 @@ import {
   dayLog,
   recordActivity,
   newCardsToday,
+  computeLevel,
   SESSION_SIZES,
   NEW_PER_DAY_OPTIONS,
   EXERCISE_MODES
 } from "../core/progress.js";
+import { DIFFICULTY_MODES, resolveDifficulty, cardIdsForDifficulty } from "../core/difficulty.js";
 import { speak, speechRecSupported, listenOnce, stopListening } from "../services/speech.js";
 import { activeView } from "../router.js";
 
@@ -40,6 +42,10 @@ let isListening = false;
 const currentLang = () => getProgress().language;
 const currentTheme = () => getProgress().activeTheme[currentLang()] || "all";
 const currentExercise = () => getProgress().settings.exerciseMode || "classic";
+const currentDifficulty = () => {
+  const p = getProgress();
+  return resolveDifficulty(p.settings.difficulty, computeLevel(p, p.language));
+};
 const currentCardId = () => session.queue[session.index];
 
 function currentCard() {
@@ -71,7 +77,8 @@ export function availability(themeId = currentTheme()) {
   const p = getProgress();
   const lang = p.language;
   const today = todayIso();
-  const ids = cardIdsForTheme(lang, themeId, p.customCards[lang]);
+  const rawIds = cardIdsForTheme(lang, themeId, p.customCards[lang]);
+  const ids = cardIdsForDifficulty(rawIds, currentDifficulty());
   const srsMap = p.srs[lang];
   const unseen = unseenCardIds(ids, srsMap).length;
   const newLeft = Math.max(0, p.settings.newPerDay - newCardsToday(p, lang, today));
@@ -110,7 +117,8 @@ export function startSession({ reset = false, mode = "srs", extraNew = false } =
       stats: { ...saved.stats }
     };
   } else {
-    const ids = cardIdsForTheme(lang, currentTheme(), p.customCards[lang]);
+    const rawIds = cardIdsForTheme(lang, currentTheme(), p.customCards[lang]);
+    const ids = cardIdsForDifficulty(rawIds, currentDifficulty());
     const size = p.settings.sessionSize;
     let queue;
     if (mode === "practice") {
@@ -177,7 +185,7 @@ export function gradeCurrent(grade) {
 function sayText(text, rate = 1) {
   if (!text) return;
   const p = getProgress();
-  const baseRate = p.settings.speechRate || 1;
+  const baseRate = (p.settings.speechRate || 1) * currentDifficulty().rateFactor;
   speak(text, {
     lang: LANGUAGE_META[currentLang()].speech,
     rate: rate * baseRate,
@@ -217,7 +225,7 @@ function submitTypedAnswer() {
   if (!card || session.answerVisible) return;
   const raw = els.typingInput.value.trim();
   if (!raw) return;
-  const res = checkAnswer(raw, card.answer);
+  const res = checkAnswer(raw, card.answer, { strict: currentDifficulty().strictTyping });
   exerciseResult = { ...res, userText: raw };
   session.answerVisible = true;
   persist();
@@ -297,6 +305,11 @@ function populateControls() {
   els.sessionSize.value = String(p.settings.sessionSize);
   els.newPerDay.value = String(p.settings.newPerDay);
   els.exerciseMode.value = currentExercise();
+  if (els.difficultySelect) els.difficultySelect.value = p.settings.difficulty || "auto";
+  if (els.difficultyHint) {
+    const diff = currentDifficulty();
+    els.difficultyHint.textContent = `${diff.badge}${diff.manual ? "" : " (auto)"} · ${diff.shortDesc}`;
+  }
   if (els.speechRecToggle) {
     els.speechRecToggle.checked = Boolean(p.settings.speechRecEnabled);
     els.speechRecWrap.hidden = !speechRecSupported;
@@ -526,6 +539,8 @@ export function initCards() {
     sessionSize: $("#session-size-select"),
     newPerDay: $("#new-per-day-select"),
     exerciseMode: $("#exercise-mode-select"),
+    difficultySelect: $("#cards-difficulty-select"),
+    difficultyHint: $("#cards-difficulty-hint"),
     speechRecWrap: $("#speech-rec-wrap"),
     speechRecToggle: $("#speech-rec-toggle"),
     pill: $("#srs-status-pill"),
@@ -585,6 +600,13 @@ export function initCards() {
     exerciseResult = null;
     commit((p) => { p.settings.exerciseMode = mode; });
     renderCards();
+  });
+  els.difficultySelect?.addEventListener("change", () => {
+    const mode = els.difficultySelect.value;
+    if (!DIFFICULTY_MODES.includes(mode)) return;
+    exerciseResult = null;
+    commit((p) => { p.settings.difficulty = mode; });
+    startSession({ reset: true });
   });
   els.speechRecToggle?.addEventListener("change", () => {
     const enabled = els.speechRecToggle.checked;
