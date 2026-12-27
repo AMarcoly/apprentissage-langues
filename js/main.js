@@ -6,6 +6,8 @@ import { initDashboard, renderDashboard } from "./views/dashboard.js";
 import { initPath, renderPath } from "./views/path.js";
 import { initCards, renderCards, startSession } from "./views/cards.js";
 import { initLessons, renderLessonList, closeLesson, isLessonOpen } from "./views/lessons.js";
+import { initStats, renderStats } from "./views/stats.js";
+import { initSettings, renderSettings } from "./views/settings.js";
 
 const languageSelect = $("#language-select");
 
@@ -16,6 +18,8 @@ function renderAll() {
   renderPath();
   renderCards();
   renderLessonList();
+  renderStats();
+  renderSettings();
 }
 
 loadProgress();
@@ -23,6 +27,8 @@ initDashboard();
 initPath();
 initCards();
 initLessons();
+initStats();
+initSettings();
 
 subscribe(renderAll);
 
@@ -43,6 +49,8 @@ registerView("lessons", {
   onEnter: () => { if (!isLessonOpen()) renderLessonList(); },
   onLeave: () => { if (isLessonOpen()) closeLesson(); }
 });
+registerView("stats", { onEnter: renderStats });
+registerView("settings", { onEnter: renderSettings });
 
 renderAll();
 startSession();

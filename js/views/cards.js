@@ -174,9 +174,12 @@ export function gradeCurrent(grade) {
 
 function sayText(text, rate = 1) {
   if (!text) return;
+  const p = getProgress();
+  const baseRate = p.settings.speechRate || 1;
   speak(text, {
     lang: LANGUAGE_META[currentLang()].speech,
-    rate,
+    rate: rate * baseRate,
+    voiceUri: p.settings.voiceUri?.[currentLang()] || "",
     onStatus: (msg) => { els.audioStatus.textContent = msg; }
   });
 }

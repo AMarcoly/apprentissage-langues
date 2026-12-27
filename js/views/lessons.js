@@ -17,6 +17,15 @@ let builderPool = [];
 
 const speechLang = () => LANGUAGE_META[getProgress().language].speech;
 const setAudioStatus = (text) => { if (els.audioStatus) els.audioStatus.textContent = text; };
+const lessonVoiceOpts = (rate = 1) => {
+  const p = getProgress();
+  return {
+    lang: speechLang(),
+    rate: rate * (p.settings.speechRate || 1),
+    voiceUri: p.settings.voiceUri?.[p.language] || "",
+    onStatus: setAudioStatus
+  };
+};
 
 export function isLessonOpen() {
   return Boolean(activeLesson);
@@ -115,13 +124,13 @@ function renderIntroStep(step) {
             type: "button",
             class: "audio-button",
             text: "🔊 Écouter",
-            onClick: () => speak(item.example, { lang: speechLang(), rate: 1, onStatus: setAudioStatus })
+            onClick: () => speak(item.example, lessonVoiceOpts(1))
           }),
           h("button", {
             type: "button",
             class: "audio-button",
             text: "🐢 Lent",
-            onClick: () => speak(item.example, { lang: speechLang(), rate: 0.72, onStatus: setAudioStatus })
+            onClick: () => speak(item.example, lessonVoiceOpts(0.72))
           })
         )
       )
@@ -159,14 +168,14 @@ function renderDialogueStep(step) {
           class: "audio-button",
           text: "🔊",
           "aria-label": `Écouter la réplique de ${line.speaker}`,
-          onClick: () => speak(line.text, { lang: speechLang(), rate: 1, onStatus: setAudioStatus })
+          onClick: () => speak(line.text, lessonVoiceOpts(1))
         }),
         h("button", {
           type: "button",
           class: "audio-button",
           text: "🐢",
           "aria-label": `Écouter lentement la réplique de ${line.speaker}`,
-          onClick: () => speak(line.text, { lang: speechLang(), rate: 0.72, onStatus: setAudioStatus })
+          onClick: () => speak(line.text, lessonVoiceOpts(0.72))
         })
       )
     );
@@ -184,7 +193,7 @@ function renderDialogueStep(step) {
     text: "🔊 Écouter tout le dialogue",
     onClick: () => speakSequence(
       step.lines.map((line) => ({ label: line.speaker, text: line.text })),
-      { lang: speechLang(), rate: 0.95, onStatus: setAudioStatus }
+      lessonVoiceOpts(0.95)
     )
   });
 
@@ -230,13 +239,13 @@ function renderQuizStep(step) {
           type: "button",
           class: "audio-button",
           text: "🔊 Écouter l’extrait",
-          onClick: () => speak(step.audioText, { lang: speechLang(), rate: 1, onStatus: setAudioStatus })
+          onClick: () => speak(step.audioText, lessonVoiceOpts(1))
         }),
         h("button", {
           type: "button",
           class: "audio-button",
           text: "🐢 Écouter lentement",
-          onClick: () => speak(step.audioText, { lang: speechLang(), rate: 0.72, onStatus: setAudioStatus })
+          onClick: () => speak(step.audioText, lessonVoiceOpts(0.72))
         })
       )
     : null;
@@ -315,7 +324,7 @@ function renderBuilderStep(step) {
         type: "button",
         class: "audio-button",
         text: "🔊 Écouter la phrase",
-        onClick: () => speak(expected, { lang: speechLang(), rate: 1, onStatus: setAudioStatus })
+        onClick: () => speak(expected, lessonVoiceOpts(1))
       }));
     } else {
       feedback.hidden = false;

@@ -40,7 +40,7 @@
             <option value="it">🇮🇹 Italien</option>
             <option value="es">🇪🇸 Espagnol</option>
           </select>
-          <span class="avatar" aria-label="Profil">M</span>
+          <span class="avatar" id="profile-avatar" aria-label="Profil">M</span>
         </div>
       </header>
       <div class="offline-banner" id="offline-banner" role="status" aria-live="polite" hidden>
@@ -66,6 +66,12 @@
             </button>
             <button class="nav-item" type="button" data-nav="lessons">
               <span aria-hidden="true">▧</span> Leçons
+            </button>
+            <button class="nav-item" type="button" data-nav="stats">
+              <span aria-hidden="true">◔</span> Statistiques
+            </button>
+            <button class="nav-item" type="button" data-nav="settings">
+              <span aria-hidden="true">⚙</span> Réglages
             </button>
           </nav>
           <div class="sidebar-note">
@@ -427,6 +433,169 @@
                 <button class="button button-outline" id="lesson-prev-button" type="button">Précédent</button>
                 <button class="button button-dark" id="lesson-next-button" type="button">Continuer <span aria-hidden="true">→</span></button>
               </div>
+            </div>
+          </section>
+
+          <section class="view" id="view-stats" aria-labelledby="stats-title" hidden>
+            <div class="page-heading">
+              <p class="eyebrow">SUIVI D’APPRENTISSAGE</p>
+              <h1 id="stats-title">Tes statistiques</h1>
+              <p class="muted">Vue détaillée pour : <strong id="stats-lang-label">Anglais</strong>.</p>
+            </div>
+
+            <div class="stats-grid stats-grid-4">
+              <article class="stat-card">
+                <span class="stat-icon mint" aria-hidden="true">✓</span>
+                <p class="stat-label">Taux de réussite</p>
+                <p class="stat-value" id="stats-success-rate">—</p>
+                <p class="stat-hint">Sur tes révisions SRS</p>
+              </article>
+              <article class="stat-card">
+                <span class="stat-icon peach" aria-hidden="true">↻</span>
+                <p class="stat-label">Révisions totales</p>
+                <p class="stat-value" id="stats-total-reviews">0</p>
+                <p class="stat-hint">Cartes révisées dans cette langue</p>
+              </article>
+              <article class="stat-card">
+                <span class="stat-icon lavender" aria-hidden="true">★</span>
+                <p class="stat-label">Mots maîtrisés</p>
+                <p class="stat-value" id="stats-mastered-count">0</p>
+                <p class="stat-hint">Intervalle ≥ 21 jours</p>
+              </article>
+              <article class="stat-card">
+                <span class="stat-icon mint" aria-hidden="true">🔥</span>
+                <p class="stat-label">Meilleure série</p>
+                <p class="stat-value" id="stats-best-streak">0 jour</p>
+                <p class="stat-hint">Toutes langues confondues</p>
+              </article>
+            </div>
+
+            <div class="stats-panels">
+              <article class="panel-card">
+                <p class="eyebrow">ACTIVITÉ · 12 DERNIÈRES SEMAINES</p>
+                <h2>Calendrier de régularité</h2>
+                <div class="heatmap-grid" id="stats-heatmap" role="list" aria-label="Activité des 12 dernières semaines"></div>
+                <div class="heatmap-legend" aria-hidden="true">
+                  <span>Moins</span>
+                  <span class="heatmap-cell level-0"></span>
+                  <span class="heatmap-cell level-1"></span>
+                  <span class="heatmap-cell level-2"></span>
+                  <span class="heatmap-cell level-3"></span>
+                  <span class="heatmap-cell level-4"></span>
+                  <span>Plus</span>
+                </div>
+              </article>
+
+              <article class="panel-card">
+                <p class="eyebrow">CHARGE À VENIR</p>
+                <h2>Prévision des 7 prochains jours</h2>
+                <div class="forecast-chart" id="stats-forecast"></div>
+              </article>
+            </div>
+
+            <article class="panel-card" style="margin-top: 14px;">
+              <p class="eyebrow">CATALOGUE DES 500 MOTS</p>
+              <h2>Progression par thème</h2>
+              <div class="theme-stats-list" id="stats-themes"></div>
+            </article>
+
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">JALONS</p>
+                <h2>Tes badges</h2>
+              </div>
+            </div>
+            <div class="badges-grid" id="stats-badges"></div>
+          </section>
+
+          <section class="view" id="view-settings" aria-labelledby="settings-title" hidden>
+            <div class="page-heading">
+              <p class="eyebrow">PRÉFÉRENCES</p>
+              <h1 id="settings-title">Réglages</h1>
+              <p class="muted">Personnalise ton rythme, la voix audio et la gestion de tes données.</p>
+            </div>
+
+            <div class="settings-stack">
+              <article class="panel-card">
+                <p class="eyebrow">PROFIL</p>
+                <h2>Ton prénom</h2>
+                <label class="control-field settings-field">
+                  <span>Affiché sur le tableau de bord et ton avatar</span>
+                  <input class="typing-input" id="settings-profile-name" type="text" maxlength="32" placeholder="Ex. Marco">
+                </label>
+              </article>
+
+              <article class="panel-card">
+                <p class="eyebrow">RYTHME QUOTIDIEN</p>
+                <h2>Objectifs et sessions</h2>
+                <div class="settings-row-grid">
+                  <label class="control-field">
+                    <span>Objectif quotidien</span>
+                    <select id="settings-daily-goal">
+                      <option value="10">10 cartes / jour</option>
+                      <option value="20">20 cartes / jour</option>
+                      <option value="30">30 cartes / jour</option>
+                      <option value="50">50 cartes / jour</option>
+                    </select>
+                  </label>
+                  <label class="control-field">
+                    <span>Nouveaux mots / jour</span>
+                    <select id="settings-new-per-day">
+                      <option value="5">5 / jour</option>
+                      <option value="10">10 / jour</option>
+                      <option value="15">15 / jour</option>
+                      <option value="20">20 / jour</option>
+                      <option value="30">30 / jour</option>
+                    </select>
+                  </label>
+                  <label class="control-field">
+                    <span>Taille d’une session</span>
+                    <select id="settings-session-size">
+                      <option value="10">10 cartes</option>
+                      <option value="15">15 cartes</option>
+                      <option value="20">20 cartes</option>
+                    </select>
+                  </label>
+                </div>
+              </article>
+
+              <article class="panel-card">
+                <p class="eyebrow">SYNTHÈSE VOCALE</p>
+                <h2>Voix et vitesse (<span id="settings-voice-lang">Anglais</span>)</h2>
+                <div class="settings-row-grid">
+                  <label class="control-field">
+                    <span>Voix préférée</span>
+                    <select id="settings-voice-select"></select>
+                  </label>
+                  <label class="control-field">
+                    <span>Vitesse de lecture (<strong id="settings-speech-rate-value">100 %</strong>)</span>
+                    <input id="settings-speech-rate" type="range" min="0.75" max="1.15" step="0.05" value="1">
+                  </label>
+                </div>
+                <div class="settings-inline-actions">
+                  <button class="button button-outline" id="settings-voice-test" type="button">🔊 Tester la voix</button>
+                  <span class="muted" id="settings-voice-status" aria-live="polite"></span>
+                </div>
+              </article>
+
+              <article class="panel-card" id="settings-speech-rec-card">
+                <p class="eyebrow">ENTRAÎNEMENT ORAL (OPTIONNEL)</p>
+                <h2>Reconnaissance vocale</h2>
+                <label class="speech-rec-optin" style="margin-top: 8px;">
+                  <input type="checkbox" id="settings-speech-rec-toggle">
+                  <span>Activer le bouton « 🎙️ Répéter » sur les flashcards. Sur Chrome et Edge, l’audio est envoyé aux serveurs de reconnaissance vocale du navigateur.</span>
+                </label>
+              </article>
+
+              <article class="panel-card panel-danger">
+                <p class="eyebrow">ZONE SENSIBLE</p>
+                <h2>Réinitialiser la langue en cours</h2>
+                <p class="muted" style="margin-bottom: 12px;">Efface les mots appris, les révisions SRS et les leçons terminées pour la langue sélectionnée uniquement.</p>
+                <div class="settings-inline-actions">
+                  <button class="button button-outline grade-again" id="settings-reset-lang" type="button">Réinitialiser anglais</button>
+                  <span class="muted" id="settings-reset-status" aria-live="polite"></span>
+                </div>
+              </article>
             </div>
           </section>
         </main>

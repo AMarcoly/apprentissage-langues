@@ -87,6 +87,17 @@ export function renderDashboard() {
   const newLeft = Math.max(0, p.settings.newPerDay - newCardsToday(p, lang, today));
   const streak = computeStreak(p.activityDates, today);
   const level = computeLevel(p, lang);
+  const name = p.settings.profileName;
+  if (els.welcomeTitle) {
+    els.welcomeTitle.textContent = name ? `Bonjour ${name} ! ` : "Bonjour ! ";
+    const sun = document.createElement("span");
+    sun.setAttribute("aria-hidden", "true");
+    sun.textContent = "☀️";
+    els.welcomeTitle.append(sun);
+  }
+  if (els.avatar) {
+    els.avatar.textContent = (name ? name[0] : "M").toUpperCase();
+  }
   const doneToday = reviewsToday(p, lang, today);
   const dailyGoal = p.settings.dailyGoal || 20;
   const ringRatio = Math.min(doneToday / dailyGoal, 1);
@@ -151,6 +162,8 @@ export function renderDashboard() {
 export function initDashboard() {
   Object.assign(els, {
     goal: $("#goal-select"),
+    welcomeTitle: $("#welcome-title"),
+    avatar: $("#profile-avatar"),
     welcomeSubtitle: $("#welcome-subtitle"),
     heroLanguage: $("#hero-language"),
     heroSummary: $("#hero-summary"),

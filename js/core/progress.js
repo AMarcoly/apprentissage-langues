@@ -22,7 +22,10 @@ export function defaultSettings() {
     newPerDay: 10,
     dailyGoal: 20,
     exerciseMode: "classic",
-    speechRecEnabled: false
+    speechRecEnabled: false,
+    profileName: "",
+    speechRate: 1,
+    voiceUri: { en: "", it: "", es: "" }
   };
 }
 
@@ -123,6 +126,15 @@ export function normalizeProgress(saved, catalog = {}, today = todayIso()) {
   if (DAILY_GOAL_OPTIONS.includes(settings.dailyGoal)) out.settings.dailyGoal = settings.dailyGoal;
   if (EXERCISE_MODES.includes(settings.exerciseMode)) out.settings.exerciseMode = settings.exerciseMode;
   if (settings.speechRecEnabled === true) out.settings.speechRecEnabled = true;
+  if (typeof settings.profileName === "string") out.settings.profileName = settings.profileName.trim().slice(0, 32);
+  if (typeof settings.speechRate === "number" && Number.isFinite(settings.speechRate)) {
+    out.settings.speechRate = Math.round(Math.min(Math.max(settings.speechRate, 0.7), 1.25) * 100) / 100;
+  }
+  if (settings.voiceUri && typeof settings.voiceUri === "object") {
+    for (const lang of LANGUAGES) {
+      if (typeof settings.voiceUri[lang] === "string") out.settings.voiceUri[lang] = settings.voiceUri[lang];
+    }
+  }
 
   if (src.history && typeof src.history === "object") {
     for (const [date, day] of Object.entries(src.history)) {
@@ -244,4 +256,19 @@ export function computeLevel(progress, lang) {
   if (learnedCount >= 100 || completedCount >= 4 || cp["simple-conversations"] === "yes") return "INTERMÉDIAIRE";
   if (learnedCount >= 25 || completedCount >= 2 || cp["describe-day"] === "yes") return "DÉBUTANT +";
   return "DÉBUTANT";
+}
+
+export function resetLanguageProgress(progress, lang) {
+  if (!LANGUAGES.includes(lang)) return;
+  progress.learned[lang] = [];
+  progress.srs[lang] = {};
+  progress.completedLessons[lang] = [];
+  progress.activeTheme[lang] = "all";
+  progress.checkpoints[lang] = Object.fromEntries(CHECKPOINTS.map((name) => [name, null]));
+  progress.study[lang] = emptyStudy();
+  for (const [date, day] of Object.entries(progress.history)) {
+    delete day[lang];
+    if (Object.keys(day).length === 0) delete progress.history[date];
+  }
+  progress.lessons = LANGUAGES.reduce((sum, code) => sum + progress.completedLessons[code].length, 0);
 }

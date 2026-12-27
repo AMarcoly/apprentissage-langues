@@ -1,6 +1,6 @@
 import { $ } from "./ui/dom.js";
 
-export const VIEWS = ["dashboard", "path", "cards", "lessons"];
+export const VIEWS = ["dashboard", "path", "cards", "lessons", "stats", "settings"];
 const hooks = new Map();
 let current = null;
 

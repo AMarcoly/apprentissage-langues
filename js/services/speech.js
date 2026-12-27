@@ -72,8 +72,18 @@ if (speechSupported) {
   }
 }
 
-export function pickVoice(langCode) {
+export function getVoicesForLang(langCode) {
   if (!voices.length) loadVoices();
+  const base = String(langCode || "").toLowerCase().split("-")[0];
+  return voices.filter((voice) => (voice.lang || "").toLowerCase().replace("_", "-").startsWith(base));
+}
+
+export function pickVoice(langCode, preferredUri = "") {
+  if (!voices.length) loadVoices();
+  if (preferredUri) {
+    const chosen = voices.find((v) => v.voiceURI === preferredUri);
+    if (chosen) return chosen;
+  }
   const wanted = langCode.toLowerCase();
   const base = wanted.split("-")[0];
   const normalize = (voice) => (voice.lang || "").toLowerCase().replace("_", "-");
@@ -91,11 +101,11 @@ export function cleanForSpeech(text) {
     .trim();
 }
 
-function makeUtterance(text, lang, rate) {
+function makeUtterance(text, lang, rate, voiceUri = "") {
   const utterance = new SpeechSynthesisUtterance(cleanForSpeech(text));
   utterance.lang = lang;
-  utterance.rate = rate;
-  const voice = pickVoice(lang);
+  utterance.rate = Math.min(Math.max(rate, 0.5), 1.5);
+  const voice = pickVoice(lang, voiceUri);
   if (voice) utterance.voice = voice;
   return utterance;
 }
@@ -107,23 +117,23 @@ export function cancelSpeech() {
   if (speechSupported) window.speechSynthesis.cancel();
 }
 
-export function speak(text, { lang, rate = 1, onStatus } = {}) {
+export function speak(text, { lang, rate = 1, voiceUri = "", onStatus } = {}) {
   if (!text) return;
   if (!speechSupported) {
     onStatus?.("La lecture audio n’est pas disponible dans ce navigateur.");
     return;
   }
   cancelSpeech();
-  const utterance = makeUtterance(text, lang, rate);
+  const utterance = makeUtterance(text, lang, rate, voiceUri);
   utterance.onerror = (event) => {
     if (!isInterruption(event)) onStatus?.("La prononciation audio n’a pas pu être lue.");
   };
   window.speechSynthesis.speak(utterance);
-  onStatus?.(rate < 1 ? "Écoute lente en cours…" : "Écoute la prononciation.");
+  onStatus?.(rate < 0.85 ? "Écoute lente en cours…" : "Écoute la prononciation.");
 }
 
 // Plays a list of { label, text } one after the other (dialogues).
-export function speakSequence(items, { lang, rate = 0.95, onStatus, gap = 350 } = {}) {
+export function speakSequence(items, { lang, rate = 0.95, voiceUri = "", onStatus, gap = 350 } = {}) {
   if (!speechSupported) {
     onStatus?.("La lecture audio n’est pas disponible dans ce navigateur.");
     return;
@@ -139,7 +149,7 @@ export function speakSequence(items, { lang, rate = 0.95, onStatus, gap = 350 } 
     }
     const item = items[index];
     onStatus?.(`${item.label} parle…`);
-    const utterance = makeUtterance(item.text, lang, rate);
+    const utterance = makeUtterance(item.text, lang, rate, voiceUri);
     utterance.onend = () => {
       index += 1;
       window.setTimeout(next, gap);
