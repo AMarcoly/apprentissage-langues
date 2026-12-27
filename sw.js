@@ -1,4 +1,4 @@
-const CACHE_NAME = "lingua-cache-v3.2.0";
+const CACHE_NAME = "lingua-cache-v3.2.1";
 const ALLOWED_FONT_ORIGINS = new Set([
   "https://fonts.googleapis.com",
   "https://fonts.gstatic.com"

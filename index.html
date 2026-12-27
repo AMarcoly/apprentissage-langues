@@ -67,28 +67,48 @@
           <p class="nav-label">APPRENTISSAGE</p>
           <nav class="main-nav">
             <button class="nav-item active" type="button" data-nav="dashboard" aria-current="page">
-              <span aria-hidden="true">⌂</span> Tableau de bord
+              <span class="nav-icon" aria-hidden="true">⌂</span>
+              <span class="nav-label-desktop">Tableau de bord</span>
+              <span class="nav-label-mobile">Accueil</span>
             </button>
-            <button class="nav-item" type="button" data-nav="path">
-              <span aria-hidden="true">↗</span> Mon parcours
+            <button class="nav-item nav-secondary" type="button" data-nav="path">
+              <span class="nav-icon" aria-hidden="true">↗</span>
+              <span class="nav-label-desktop">Mon parcours</span>
+              <span class="nav-label-mobile">Parcours</span>
             </button>
             <button class="nav-item" type="button" data-nav="cards">
-              <span aria-hidden="true">▤</span> Flashcards
+              <span class="nav-icon" aria-hidden="true">▤</span>
+              <span class="nav-label-desktop">Flashcards</span>
+              <span class="nav-label-mobile">Cartes</span>
             </button>
             <button class="nav-item" type="button" data-nav="lessons">
-              <span aria-hidden="true">▧</span> Leçons
+              <span class="nav-icon" aria-hidden="true">▧</span>
+              <span class="nav-label-desktop">Leçons</span>
+              <span class="nav-label-mobile">Leçons</span>
             </button>
             <button class="nav-item" type="button" data-nav="chat">
-              <span aria-hidden="true">💬</span> Conversation IA
+              <span class="nav-icon" aria-hidden="true">💬</span>
+              <span class="nav-label-desktop">Conversation IA</span>
+              <span class="nav-label-mobile">IA</span>
             </button>
-            <button class="nav-item" type="button" data-nav="lexicon">
-              <span aria-hidden="true">☰</span> Lexique
+            <button class="nav-item nav-secondary" type="button" data-nav="lexicon">
+              <span class="nav-icon" aria-hidden="true">☰</span>
+              <span class="nav-label-desktop">Lexique</span>
+              <span class="nav-label-mobile">Lexique</span>
             </button>
-            <button class="nav-item" type="button" data-nav="stats">
-              <span aria-hidden="true">◔</span> Statistiques
+            <button class="nav-item nav-secondary" type="button" data-nav="stats">
+              <span class="nav-icon" aria-hidden="true">◔</span>
+              <span class="nav-label-desktop">Statistiques</span>
+              <span class="nav-label-mobile">Stats</span>
             </button>
-            <button class="nav-item" type="button" data-nav="settings">
-              <span aria-hidden="true">⚙</span> Réglages
+            <button class="nav-item nav-secondary" type="button" data-nav="settings">
+              <span class="nav-icon" aria-hidden="true">⚙</span>
+              <span class="nav-label-desktop">Réglages</span>
+              <span class="nav-label-mobile">Réglages</span>
+            </button>
+            <button class="nav-item nav-more-trigger" id="mobile-more-button" type="button" aria-expanded="false" aria-controls="mobile-more-sheet">
+              <span class="nav-icon" aria-hidden="true">⋯</span>
+              <span class="nav-label-mobile">Plus</span>
             </button>
           </nav>
           <div class="sidebar-note">
@@ -96,6 +116,26 @@
             <p><strong>Un peu chaque jour.</strong><br>La régularité fait la différence.</p>
           </div>
         </aside>
+
+        <div class="mobile-sheet-backdrop" id="mobile-more-backdrop" hidden></div>
+        <nav class="mobile-more-sheet" id="mobile-more-sheet" aria-label="Autres sections" hidden>
+          <div class="mobile-sheet-handle" aria-hidden="true"></div>
+          <p class="eyebrow" style="margin-bottom: 10px;">PLUS D’OUTILS</p>
+          <div class="mobile-sheet-grid">
+            <button class="sheet-item" type="button" data-nav="path">
+              <span aria-hidden="true">↗</span><span>Mon parcours</span>
+            </button>
+            <button class="sheet-item" type="button" data-nav="lexicon">
+              <span aria-hidden="true">☰</span><span>Lexique &amp; carnet</span>
+            </button>
+            <button class="sheet-item" type="button" data-nav="stats">
+              <span aria-hidden="true">◔</span><span>Statistiques</span>
+            </button>
+            <button class="sheet-item" type="button" data-nav="settings">
+              <span aria-hidden="true">⚙</span><span>Réglages &amp; compte</span>
+            </button>
+          </div>
+        </nav>
 
         <main id="main-content" tabindex="-1">
           <section class="view active" id="view-dashboard" aria-labelledby="welcome-title">
