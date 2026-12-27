@@ -470,6 +470,9 @@ export function renderCards() {
   }
 
   els.answer.hidden = !shown;
+  if (els.flashcard) {
+    els.flashcard.classList.toggle("revealed", shown);
+  }
   els.audioControls.hidden = !shown;
   els.speakButton.hidden = !(shown && speechRecSupported && p.settings.speechRecEnabled);
   els.revealActions.hidden = shown || exercise === "qcm";
@@ -530,6 +533,7 @@ export function initCards() {
     counter: $("#card-counter"),
     fill: $("#study-progress-fill"),
     language: $("#card-language"),
+    flashcard: $("#flashcard"),
     themeBadge: $("#card-theme-badge"),
     srsBadge: $("#card-srs-badge"),
     prompt: $("#card-prompt"),

@@ -25,6 +25,7 @@
     <script type="module" src="js/main.js"></script>
   </head>
   <body>
+    <a class="skip-link" href="#main-content">Aller au contenu principal</a>
     <div class="app-shell">
       <header class="topbar">
         <a class="brand" href="#" aria-label="Lingua, accueil" data-nav="dashboard">
@@ -35,6 +36,7 @@
           <button class="button button-outline install-button" id="install-app-button" type="button" hidden>
             <span aria-hidden="true">↓</span> Installer
           </button>
+          <button class="icon-toggle theme-toggle" id="theme-toggle-button" type="button" aria-label="Changer de thème">◐</button>
           <label class="sr-only" for="language-select">Langue étudiée</label>
           <select id="language-select" class="language-select">
             <option value="en">🇬🇧 Anglais</option>
@@ -575,12 +577,22 @@
 
             <div class="settings-stack">
               <article class="panel-card">
-                <p class="eyebrow">PROFIL</p>
-                <h2>Ton prénom</h2>
-                <label class="control-field settings-field">
-                  <span>Affiché sur le tableau de bord et ton avatar</span>
-                  <input class="typing-input" id="settings-profile-name" type="text" maxlength="32" placeholder="Ex. Marco">
-                </label>
+                <p class="eyebrow">PROFIL &amp; APPARENCE</p>
+                <h2>Ton prénom et le thème</h2>
+                <div class="settings-row-grid">
+                  <label class="control-field">
+                    <span>Prénom affiché sur le tableau de bord</span>
+                    <input class="typing-input" id="settings-profile-name" type="text" maxlength="32" placeholder="Ex. Marco">
+                  </label>
+                  <label class="control-field">
+                    <span>Apparence</span>
+                    <select id="settings-theme-mode">
+                      <option value="auto">Automatique (système)</option>
+                      <option value="light">Clair</option>
+                      <option value="dark">Sombre</option>
+                    </select>
+                  </label>
+                </div>
               </article>
 
               <article class="panel-card">

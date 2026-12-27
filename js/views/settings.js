@@ -5,6 +5,7 @@ import {
   SESSION_SIZES,
   NEW_PER_DAY_OPTIONS,
   DAILY_GOAL_OPTIONS,
+  THEME_MODES,
   resetLanguageProgress
 } from "../core/progress.js";
 import { getVoicesForLang, speak, speechRecSupported } from "../services/speech.js";
@@ -40,6 +41,7 @@ export function renderSettings() {
   els.dailyGoal.value = String(p.settings.dailyGoal);
   els.newPerDay.value = String(p.settings.newPerDay);
   els.sessionSize.value = String(p.settings.sessionSize);
+  if (els.themeMode) els.themeMode.value = p.settings.themeMode || "auto";
   els.speechRate.value = String(p.settings.speechRate);
   els.speechRateValue.textContent = `${Math.round(p.settings.speechRate * 100)} %`;
   els.voiceLangLabel.textContent = meta.label;
@@ -58,6 +60,7 @@ export function renderSettings() {
 export function initSettings() {
   Object.assign(els, {
     profileName: $("#settings-profile-name"),
+    themeMode: $("#settings-theme-mode"),
     dailyGoal: $("#settings-daily-goal"),
     newPerDay: $("#settings-new-per-day"),
     sessionSize: $("#settings-session-size"),
@@ -76,6 +79,12 @@ export function initSettings() {
   els.profileName.addEventListener("input", () => {
     const name = els.profileName.value.trim().slice(0, 32);
     commit((p) => { p.settings.profileName = name; });
+  });
+
+  els.themeMode?.addEventListener("change", () => {
+    const mode = els.themeMode.value;
+    if (!THEME_MODES.includes(mode)) return;
+    commit((p) => { p.settings.themeMode = mode; });
   });
 
   els.dailyGoal.addEventListener("change", () => {

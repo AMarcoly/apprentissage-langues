@@ -1,4 +1,5 @@
 import { $ } from "./ui/dom.js";
+import { applyTheme, nextThemeMode } from "./ui/theme.js";
 import { loadProgress, getProgress, commit, subscribe } from "./services/storage.js";
 import { initPwa } from "./services/pwa.js";
 import { registerView, initRouter } from "./router.js";
@@ -11,9 +12,11 @@ import { initStats, renderStats } from "./views/stats.js";
 import { initSettings, renderSettings } from "./views/settings.js";
 
 const languageSelect = $("#language-select");
+const themeToggle = $("#theme-toggle-button");
 
 function renderAll() {
   const p = getProgress();
+  applyTheme(p.settings.themeMode);
   if (languageSelect) languageSelect.value = p.language;
   renderDashboard();
   renderPath();
@@ -55,6 +58,18 @@ registerView("lessons", {
 registerView("lexicon", { onEnter: renderLexicon });
 registerView("stats", { onEnter: renderStats });
 registerView("settings", { onEnter: renderSettings });
+
+if (themeToggle) {
+  themeToggle.addEventListener("click", () => {
+    commit((p) => {
+      p.settings.themeMode = nextThemeMode(p.settings.themeMode);
+    });
+  });
+}
+
+window.matchMedia?.("(prefers-color-scheme: dark)").addEventListener?.("change", () => {
+  if (getProgress().settings.themeMode === "auto") applyTheme("auto");
+});
 
 renderAll();
 startSession();

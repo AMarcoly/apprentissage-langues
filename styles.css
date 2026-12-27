@@ -6,15 +6,34 @@
   background: #f6f7f3;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
+  color-scheme: light dark;
   --ink: #242a35;
-  --muted: #777e88;
+  --muted: #5d646e;
   --accent: #d97155;
   --paper: #fff;
-  --line: #e9e9e3;
-  --green: #879c7b;
+  --surface: rgba(255, 255, 255, .86);
+  --surface-soft: #fafaf7;
+  --bg: #f6f7f3;
+  --line: #e4e5de;
+  --green: #7f9573;
   --green-soft: #e7eee5;
-  --green-deep: #526849;
+  --green-deep: #3f5737;
 }
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.skip-link:focus { left: 12px; }
 
 * { box-sizing: border-box; }
 
@@ -109,10 +128,10 @@ button:focus-visible, select:focus-visible, a:focus-visible {
 .sidebar { padding: 37px 20px 24px 30px; border-right: 1px solid rgba(36, 42, 53, .07); }
 .nav-label, .eyebrow, .card-kicker {
   margin: 0;
-  color: #92958e;
-  font-size: 10px;
+  color: #6b7168;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 1.25px;
+  letter-spacing: 1.15px;
 }
 .main-nav { display: grid; gap: 7px; margin-top: 18px; }
 .nav-item {
@@ -154,7 +173,7 @@ h1, h2, h3, p { margin-top: 0; }
 h1, h2, h3 { font-family: "Manrope", sans-serif; letter-spacing: -.5px; }
 h1 { margin: 9px 0 5px; font-size: clamp(26px, 3vw, 35px); font-weight: 700; }
 .muted { margin: 0; color: var(--muted); font-size: 13px; }
-.goal-control, .control-field { display: grid; gap: 6px; color: #81868c; font-size: 10px; font-weight: 700; }
+.goal-control, .control-field { display: grid; gap: 6px; color: #5f666d; font-size: 11px; font-weight: 700; }
 .goal-control select { min-width: 205px; padding: 10px 12px; font-size: 12px; font-weight: 500; }
 .hero-card {
   min-height: 235px;
@@ -322,11 +341,20 @@ h1 { margin: 9px 0 5px; font-size: clamp(26px, 3vw, 35px); font-weight: 700; }
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  border: 1px solid #ecece6;
+  border: 1px solid var(--line);
   border-radius: 16px;
-  background: #fff;
-  box-shadow: 0 10px 30px rgba(39, 44, 37, .035);
+  background: var(--paper);
+  box-shadow: 0 10px 30px rgba(39, 44, 37, .04);
   text-align: center;
+  transition: transform .22s ease, border-color .22s ease;
+}
+.flashcard.revealed {
+  border-color: #c7d5c0;
+  animation: cardFlip .26s ease-out;
+}
+@keyframes cardFlip {
+  0% { opacity: .82; transform: perspective(900px) rotateX(6deg) scale(.99); }
+  100% { opacity: 1; transform: none; }
 }
 .card-badges {
   display: flex;
@@ -335,11 +363,11 @@ h1 { margin: 9px 0 5px; font-size: clamp(26px, 3vw, 35px); font-weight: 700; }
   align-items: center;
   gap: 8px;
 }
-.card-language { color: #9a9d96; font-size: 9px; font-weight: 700; letter-spacing: 1.3px; }
+.card-language { color: #6e746b; font-size: 11px; font-weight: 700; letter-spacing: 1.2px; }
 .card-theme-badge, .card-srs-badge {
-  padding: 3px 8px;
+  padding: 4px 9px;
   border-radius: 12px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
 }
 .card-theme-badge { background: #f2f3ee; color: #676f63; }
@@ -424,7 +452,7 @@ h1 { margin: 9px 0 5px; font-size: clamp(26px, 3vw, 35px); font-weight: 700; }
 }
 .speech-rec-optin[hidden] { display: none; }
 .speech-rec-optin input { margin-top: 2px; }
-.keyboard-hint { margin: 14px 0 0; color: #9fa39c; text-align: center; font-size: 10px; }
+.keyboard-hint { margin: 14px 0 0; color: var(--muted); text-align: center; font-size: 11px; }
 
 /* Lessons catalog & interactive player */
 .lesson-list { display: grid; gap: 12px; }
@@ -887,4 +915,153 @@ h1 { margin: 9px 0 5px; font-size: clamp(26px, 3vw, 35px); font-weight: 700; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+/* Dark theme (explicit or system automatic) */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ink: #eef1ec;
+    --muted: #a6afa4;
+    --accent: #e07f64;
+    --paper: #1f2320;
+    --surface: rgba(31, 35, 32, .94);
+    --surface-soft: #262b27;
+    --bg: #151816;
+    --line: #313833;
+    --green: #9ab38d;
+    --green-soft: #273524;
+    --green-deep: #b8d3ac;
+  }
+}
+
+:root[data-theme="dark"] {
+  --ink: #eef1ec;
+  --muted: #a6afa4;
+  --accent: #e07f64;
+  --paper: #1f2320;
+  --surface: rgba(31, 35, 32, .94);
+  --surface-soft: #262b27;
+  --bg: #151816;
+  --line: #313833;
+  --green: #9ab38d;
+  --green-soft: #273524;
+  --green-deep: #b8d3ac;
+}
+
+:root[data-theme="dark"] body,
+:root:not([data-theme="light"]) body {
+  color: var(--ink);
+  background: var(--bg);
+}
+
+:root[data-theme="dark"] .stat-card,
+:root[data-theme="dark"] .daily-goal-card,
+:root[data-theme="dark"] .backup-card,
+:root[data-theme="dark"] .next-card,
+:root[data-theme="dark"] .lesson-card,
+:root[data-theme="dark"] .lesson-stage,
+:root[data-theme="dark"] .path-step,
+:root[data-theme="dark"] .checkpoint-card,
+:root[data-theme="dark"] .panel-card,
+:root[data-theme="dark"] .badge-card,
+:root[data-theme="dark"] .lexicon-row,
+:root[data-theme="dark"] .speech-rec-optin,
+:root[data-theme="dark"] .sidebar-note {
+  background: var(--paper);
+  border-color: var(--line);
+}
+:root[data-theme="dark"] .button-outline,
+:root[data-theme="dark"] .quiz-option,
+:root[data-theme="dark"] .word-chip,
+:root[data-theme="dark"] .icon-toggle,
+:root[data-theme="dark"] .typing-input {
+  background: var(--surface-soft);
+  border-color: var(--line);
+  color: var(--ink);
+}
+:root[data-theme="dark"] .button-dark {
+  background: var(--green);
+  color: #141a13;
+}
+:root[data-theme="dark"] .nav-item { color: #a7b0a5; }
+:root[data-theme="dark"] .nav-item:hover,
+:root[data-theme="dark"] .nav-item.active,
+:root[data-theme="dark"] .intro-item,
+:root[data-theme="dark"] .dialogue-line,
+:root[data-theme="dark"] .builder-zone,
+:root[data-theme="dark"] .builder-target,
+:root[data-theme="dark"] .path-next,
+:root[data-theme="dark"] .subtle-tag,
+:root[data-theme="dark"] .card-theme-badge,
+:root[data-theme="dark"] .audio-button,
+:root[data-theme="dark"] .lesson-tags span {
+  background: var(--surface-soft);
+  border-color: var(--line);
+  color: var(--ink);
+}
+:root[data-theme="dark"] .hero-card { background: #3b4b38; }
+:root[data-theme="dark"] .answer-word,
+:root[data-theme="dark"] .lexicon-answer { color: var(--green); }
+:root[data-theme="dark"] .heatmap-cell { background: #292f2a; }
+:root[data-theme="dark"] .heatmap-cell.level-1 { background: #2f432b; }
+:root[data-theme="dark"] .heatmap-cell.level-2 { background: #45623e; }
+:root[data-theme="dark"] .heatmap-cell.level-3 { background: #6b8e60; }
+:root[data-theme="dark"] .heatmap-cell.level-4 { background: #9ab38d; }
+:root[data-theme="dark"] .offline-banner { background: #253123; border-color: #364933; color: #c4dec0; }
+:root[data-theme="dark"] .update-banner { background: #36251f; border-color: #4f342b; color: #f1c1ae; }
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .stat-card,
+  :root:not([data-theme="light"]) .daily-goal-card,
+  :root:not([data-theme="light"]) .backup-card,
+  :root:not([data-theme="light"]) .next-card,
+  :root:not([data-theme="light"]) .lesson-card,
+  :root:not([data-theme="light"]) .lesson-stage,
+  :root:not([data-theme="light"]) .path-step,
+  :root:not([data-theme="light"]) .checkpoint-card,
+  :root:not([data-theme="light"]) .panel-card,
+  :root:not([data-theme="light"]) .badge-card,
+  :root:not([data-theme="light"]) .lexicon-row,
+  :root:not([data-theme="light"]) .speech-rec-optin,
+  :root:not([data-theme="light"]) .sidebar-note {
+    background: var(--paper);
+    border-color: var(--line);
+  }
+  :root:not([data-theme="light"]) .button-outline,
+  :root:not([data-theme="light"]) .quiz-option,
+  :root:not([data-theme="light"]) .word-chip,
+  :root:not([data-theme="light"]) .icon-toggle,
+  :root:not([data-theme="light"]) .typing-input {
+    background: var(--surface-soft);
+    border-color: var(--line);
+    color: var(--ink);
+  }
+  :root:not([data-theme="light"]) .button-dark {
+    background: var(--green);
+    color: #141a13;
+  }
+  :root:not([data-theme="light"]) .nav-item { color: #a7b0a5; }
+  :root:not([data-theme="light"]) .nav-item:hover,
+  :root:not([data-theme="light"]) .nav-item.active,
+  :root:not([data-theme="light"]) .intro-item,
+  :root:not([data-theme="light"]) .dialogue-line,
+  :root:not([data-theme="light"]) .builder-zone,
+  :root:not([data-theme="light"]) .builder-target,
+  :root:not([data-theme="light"]) .path-next,
+  :root:not([data-theme="light"]) .subtle-tag,
+  :root:not([data-theme="light"]) .card-theme-badge,
+  :root:not([data-theme="light"]) .audio-button,
+  :root:not([data-theme="light"]) .lesson-tags span {
+    background: var(--surface-soft);
+    border-color: var(--line);
+    color: var(--ink);
+  }
+  :root:not([data-theme="light"]) .hero-card { background: #3b4b38; }
+  :root:not([data-theme="light"]) .answer-word,
+  :root:not([data-theme="light"]) .lexicon-answer { color: var(--green); }
+  :root:not([data-theme="light"]) .heatmap-cell { background: #292f2a; }
+  :root:not([data-theme="light"]) .heatmap-cell.level-1 { background: #2f432b; }
+  :root:not([data-theme="light"]) .heatmap-cell.level-2 { background: #45623e; }
+  :root:not([data-theme="light"]) .heatmap-cell.level-3 { background: #6b8e60; }
+  :root:not([data-theme="light"]) .heatmap-cell.level-4 { background: #9ab38d; }
 }

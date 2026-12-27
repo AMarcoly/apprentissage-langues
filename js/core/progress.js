@@ -9,6 +9,7 @@ export const SESSION_SIZES = [10, 15, 20];
 export const NEW_PER_DAY_OPTIONS = [5, 10, 15, 20, 30];
 export const DAILY_GOAL_OPTIONS = [10, 20, 30, 50];
 export const EXERCISE_MODES = ["classic", "reverse", "typing", "qcm", "dictation"];
+export const THEME_MODES = ["auto", "light", "dark"];
 const LEGACY_INTERVALS = [0, 1, 3, 7, 14, 30];
 
 const perLanguage = (factory) => Object.fromEntries(LANGUAGES.map((lang) => [lang, factory(lang)]));
@@ -25,7 +26,8 @@ export function defaultSettings() {
     speechRecEnabled: false,
     profileName: "",
     speechRate: 1,
-    voiceUri: { en: "", it: "", es: "" }
+    voiceUri: { en: "", it: "", es: "" },
+    themeMode: "auto"
   };
 }
 
@@ -138,6 +140,7 @@ export function normalizeProgress(saved, catalog = {}, today = todayIso()) {
       if (typeof settings.voiceUri[lang] === "string") out.settings.voiceUri[lang] = settings.voiceUri[lang];
     }
   }
+  if (THEME_MODES.includes(settings.themeMode)) out.settings.themeMode = settings.themeMode;
 
   if (src.history && typeof src.history === "object") {
     for (const [date, day] of Object.entries(src.history)) {
