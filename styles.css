@@ -84,6 +84,18 @@ button:focus-visible, select:focus-visible, a:focus-visible {
 .topbar-controls { display: flex; align-items: center; gap: 12px; }
 .install-button { min-height: 36px; padding: 0 12px; border-radius: 10px; font-size: 11px; }
 .install-button[hidden] { display: none; }
+.cloud-pill { min-height: 34px; padding: 0 11px; border-radius: 10px; font-size: 11px; }
+.cloud-pill.synced { border-color: #c2d6ba; color: var(--green-deep); }
+.cloud-pill.error { border-color: #e6bfb2; color: #a6492d; }
+.cloud-signed-panel {
+  margin-top: 14px;
+  padding: 13px 15px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface-soft);
+}
+.cloud-signed-panel[hidden], .cloud-auth-form[hidden] { display: none; }
+.cloud-account-line { margin: 0 0 4px; font-size: 13px; }
 .offline-banner {
   padding: 9px 5.2%;
   background: #eff3ec;

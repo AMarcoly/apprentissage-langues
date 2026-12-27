@@ -1,5 +1,5 @@
 import { $, h } from "../ui/dom.js";
-import { getProgress, commit } from "../services/storage.js";
+import { getProgress, commit, triggerCloudSync } from "../services/storage.js";
 import { LANGUAGE_META } from "../data.js";
 import {
   SESSION_SIZES,
@@ -10,6 +10,14 @@ import {
 } from "../core/progress.js";
 import { getVoicesForLang, speak, speechRecSupported } from "../services/speech.js";
 import { AI_PROVIDERS, loadAiConfig, saveAiConfig, testAiConnection } from "../services/ai.js";
+import {
+  loadCloudConfig,
+  saveCloudConfig,
+  getCloudStatus,
+  signIn,
+  signUp,
+  signOut
+} from "../services/supabase.js";
 import { startSession } from "./cards.js";
 import { closeLesson } from "./lessons.js";
 
@@ -70,6 +78,24 @@ export function renderSettings() {
     els.aiModelField.hidden = ai.provider === "demo";
     els.aiHelp.textContent = info.help;
   }
+
+  if (els.cloudUrl) {
+    const cfg = loadCloudConfig();
+    const status = getCloudStatus();
+    if (document.activeElement !== els.cloudUrl) els.cloudUrl.value = cfg.url;
+    if (document.activeElement !== els.cloudKey) els.cloudKey.value = cfg.anonKey;
+    els.cloudAuthForm.hidden = status.signedIn;
+    els.cloudSignedPanel.hidden = !status.signedIn;
+    if (status.signedIn) {
+      els.cloudUserEmail.textContent = status.email;
+      els.cloudLastSync.textContent = status.lastSyncAt
+        ? `Dernière synchronisation : ${new Date(status.lastSyncAt).toLocaleString("fr-FR")}`
+        : "Pas encore synchronisé";
+    }
+    if (status.error && !els.cloudStatus.textContent) {
+      els.cloudStatus.textContent = `✕ ${status.error}`;
+    }
+  }
 }
 
 export function initSettings() {
@@ -97,6 +123,19 @@ export function initSettings() {
     aiHelp: $("#settings-ai-help"),
     aiTestBtn: $("#settings-ai-test"),
     aiStatus: $("#settings-ai-status"),
+    cloudUrl: $("#settings-cloud-url"),
+    cloudKey: $("#settings-cloud-key"),
+    cloudAuthForm: $("#cloud-auth-form"),
+    cloudEmail: $("#cloud-email"),
+    cloudPassword: $("#cloud-password"),
+    cloudSignInBtn: $("#cloud-signin-button"),
+    cloudSignUpBtn: $("#cloud-signup-button"),
+    cloudSignedPanel: $("#cloud-signed-panel"),
+    cloudUserEmail: $("#cloud-user-email"),
+    cloudLastSync: $("#cloud-last-sync"),
+    cloudSyncNowBtn: $("#cloud-sync-now"),
+    cloudSignOutBtn: $("#cloud-signout-button"),
+    cloudStatus: $("#cloud-status-message"),
     resetLangBtn: $("#settings-reset-lang"),
     resetStatus: $("#settings-reset-status")
   });
@@ -190,6 +229,78 @@ export function initSettings() {
     } finally {
       els.aiTestBtn.disabled = false;
     }
+  });
+
+  const persistCloud = () => {
+    saveCloudConfig({ url: els.cloudUrl.value, anonKey: els.cloudKey.value });
+    els.cloudStatus.textContent = "Configuration Supabase enregistrée localement.";
+  };
+  els.cloudUrl?.addEventListener("input", persistCloud);
+  els.cloudKey?.addEventListener("input", persistCloud);
+
+  const runAuth = async (mode) => {
+    const email = els.cloudEmail.value.trim();
+    const password = els.cloudPassword.value;
+    if (!email || password.length < 6) {
+      els.cloudStatus.textContent = "Saisis un e-mail valide et un mot de passe d’au moins 6 caractères.";
+      return;
+    }
+    els.cloudSignInBtn.disabled = true;
+    els.cloudSignUpBtn.disabled = true;
+    els.cloudStatus.textContent = mode === "signup" ? "Création du compte…" : "Connexion en cours…";
+    try {
+      if (mode === "signup") {
+        const res = await signUp(email, password);
+        if (res.confirmed) {
+          els.cloudPassword.value = "";
+          els.cloudStatus.textContent = "Compte créé ! Synchronisation initiale en cours…";
+          await triggerCloudSync();
+          els.cloudStatus.textContent = "✓ Compte créé et progression synchronisée.";
+        } else {
+          els.cloudStatus.textContent = `✓ Compte créé ! Confirme ton adresse (${res.email}) puis connecte-toi.`;
+        }
+      } else {
+        await signIn(email, password);
+        els.cloudPassword.value = "";
+        els.cloudStatus.textContent = "Connecté ! Fusion intelligente avec le cloud…";
+        await triggerCloudSync();
+        startSession();
+        els.cloudStatus.textContent = "✓ Connecté et progression fusionnée avec le cloud.";
+      }
+      renderSettings();
+    } catch (error) {
+      els.cloudStatus.textContent = `✕ ${error.message}`;
+    } finally {
+      els.cloudSignInBtn.disabled = false;
+      els.cloudSignUpBtn.disabled = false;
+    }
+  };
+
+  els.cloudAuthForm?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    runAuth("signin");
+  });
+  els.cloudSignUpBtn?.addEventListener("click", () => runAuth("signup"));
+
+  els.cloudSyncNowBtn?.addEventListener("click", async () => {
+    els.cloudSyncNowBtn.disabled = true;
+    els.cloudStatus.textContent = "Synchronisation et fusion en cours…";
+    try {
+      await triggerCloudSync();
+      startSession();
+      els.cloudStatus.textContent = "✓ Progression synchronisée avec succès.";
+      renderSettings();
+    } catch (error) {
+      els.cloudStatus.textContent = `✕ ${error.message}`;
+    } finally {
+      els.cloudSyncNowBtn.disabled = false;
+    }
+  });
+
+  els.cloudSignOutBtn?.addEventListener("click", async () => {
+    await signOut();
+    els.cloudStatus.textContent = "Déconnecté. Ta progression reste conservée localement sur cet appareil.";
+    renderSettings();
   });
 
   els.resetLangBtn.addEventListener("click", () => {

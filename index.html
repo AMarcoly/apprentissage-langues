@@ -34,6 +34,7 @@
           <span>lingua<span class="brand-period">.</span></span>
         </a>
         <div class="topbar-controls">
+          <button class="button button-outline cloud-pill" id="cloud-status-pill" type="button" data-nav="settings">☁ Compte</button>
           <button class="button button-outline install-button" id="install-app-button" type="button" hidden>
             <span aria-hidden="true">↓</span> Installer
           </button>
@@ -173,6 +174,7 @@
                 <p id="storage-status" aria-live="polite">Sauvegarde automatique dans ce navigateur.</p>
               </div>
               <div class="backup-actions">
+                <button class="button button-dark" type="button" data-nav="settings">☁ Compte cloud</button>
                 <button class="button button-outline" id="export-backup" type="button">Exporter une copie</button>
                 <label class="button button-outline import-button" for="import-backup">Restaurer une copie</label>
                 <input class="sr-only" id="import-backup" type="file" accept="application/json,.json">
@@ -642,6 +644,51 @@
             </div>
 
             <div class="settings-stack">
+              <article class="panel-card">
+                <p class="eyebrow">COMPTE &amp; SYNCHRONISATION CLOUD (SUPABASE)</p>
+                <h2>Sauvegarde multi-appareils</h2>
+                <p class="muted" style="margin-bottom: 12px;">Synchronise automatiquement ta progression avec fusion intelligente hors-ligne. Crée un projet gratuit sur Supabase et exécute <code>supabase/schema.sql</code> une seule fois.</p>
+
+                <div class="settings-row-grid">
+                  <label class="control-field">
+                    <span>URL du projet Supabase</span>
+                    <input class="typing-input" id="settings-cloud-url" type="url" placeholder="https://xxxx.supabase.co">
+                  </label>
+                  <label class="control-field">
+                    <span>Clé publique (anon key)</span>
+                    <input class="typing-input" id="settings-cloud-key" type="password" autocomplete="off" placeholder="eyJhbGciOi…">
+                  </label>
+                </div>
+
+                <form class="cloud-auth-form" id="cloud-auth-form">
+                  <div class="settings-row-grid" style="margin-top: 12px;">
+                    <label class="control-field">
+                      <span>Adresse e-mail</span>
+                      <input class="typing-input" id="cloud-email" type="email" autocomplete="email" placeholder="toi@exemple.com">
+                    </label>
+                    <label class="control-field">
+                      <span>Mot de passe (6 car. min.)</span>
+                      <input class="typing-input" id="cloud-password" type="password" autocomplete="current-password" minlength="6" placeholder="••••••••">
+                    </label>
+                  </div>
+                  <div class="settings-inline-actions">
+                    <button class="button button-dark" id="cloud-signin-button" type="submit">Se connecter</button>
+                    <button class="button button-outline" id="cloud-signup-button" type="button">Créer un compte</button>
+                  </div>
+                </form>
+
+                <div class="cloud-signed-panel" id="cloud-signed-panel" hidden>
+                  <p class="cloud-account-line">Connecté en tant que <strong id="cloud-user-email"></strong></p>
+                  <p class="muted" id="cloud-last-sync">Pas encore synchronisé</p>
+                  <div class="settings-inline-actions">
+                    <button class="button button-dark" id="cloud-sync-now" type="button">↻ Synchroniser maintenant</button>
+                    <button class="button button-outline" id="cloud-signout-button" type="button">Se déconnecter</button>
+                  </div>
+                </div>
+
+                <p class="muted" id="cloud-status-message" aria-live="polite" style="margin-top: 10px;"></p>
+              </article>
+
               <article class="panel-card">
                 <p class="eyebrow">PROFIL &amp; APPARENCE</p>
                 <h2>Ton prénom et le thème</h2>

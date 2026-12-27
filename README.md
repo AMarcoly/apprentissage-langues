@@ -1,55 +1,32 @@
 # Lingua — apprendre à son rythme
 
-Application web progressive (PWA) d’apprentissage de l’anglais, de l’italien et de l’espagnol avec 500 mots fréquents par langue, répétition espacée SM-2, 10 leçons interactives par langue, lexique et carnet personnel, statistiques et fonctionnement hors-ligne.
+Application web progressive (PWA) d’apprentissage de l’anglais, de l’italien et de l’espagnol avec 500 mots fréquents par langue, répétition espacée SM-2, 10 leçons interactives par langue, tuteur IA de conversation avec fiches bilans, lexique/carnet personnel, statistiques et synchronisation cloud Supabase.
 
 ## Historique des versions (Git tags)
 
 - **`v0.1.0`** : prototype initial (10 cartes d’exemple, parcours statique).
-- **`v1.0.0`** : application web statique complète (500 mots par langue, 6 leçons interactives, SRS Leitner, série).
+- **`v1.0.0`** : application web statique complète (500 mots par langue, 6 leçons interactives, SRS, série).
 - **`v2.0.0`** : PWA installable hors-ligne (manifest, icônes, Service Worker).
-- **`v2.1.0`** *(Lot A)* : découpage en modules ES (`js/core`, `js/services`, `js/ui`, `js/views`), correctifs SRS (pas de promotion anticipée + limite de nouveaux mots/jour), Service Worker réseau d’abord avec bandeau de mise à jour, suite de tests unitaires `tests.html`.
-- **`v2.2.0`** *(Lot B)* : notation SM-2 à 4 niveaux (`À revoir` / `Difficile` / `Bien` / `Facile`), 5 modes d’exercice (classique, sens inversé, saisie tolérante, QCM automatique, dictée audio), anneau d’objectif quotidien et entraînement oral optionnel.
-- **`v2.3.0`** *(Lot C)* : page **Statistiques** (calendrier 12 semaines, prévision 7 jours, taux de réussite, progression par thème, 8 jalons/badges) et page **Réglages** (prénom, voix & vitesse, objectifs, réinitialisation par langue).
-- **`v2.4.0`** *(Lot D)* : page **Lexique** (recherche, filtres par thème/statut, favoris, cartes difficiles, remise à zéro), **Carnet personnel** intégré au SRS et 4 leçons supplémentaires par langue (**30 leçons** au total).
-- **`v2.5.0`** *(Lot E)* : mode sombre (automatique ou manuel), animation de retournement des flashcards et audit d’accessibilité (tailles minimales, contrastes, lien d’évitement).
-- **`v2.6.0`** *(version actuelle)* : **Tuteur IA de conversation** par thématique (10 scénarios en EN / IT / ES), compatible avec des IA gratuites (**Google Gemini**, **Groq**, **Ollama local**) + mode démo sans clé, audio/traduction/indices, et **fiche bilan** de fin de thématique (points maîtrisés, révisions à faire, vocabulaire ajoutable en 1 clic au carnet SRS).
-- **`v3`** *(prochaine étape)* : comptes utilisateurs, backend et synchronisation multi-appareils (le module `js/services/storage.js` est déjà prêt comme point d’entrée).
+- **`v2.1.0`** : architecture modulaire ES, correctifs SRS (pas de promotion anticipée, limite de nouveaux mots/jour), SW réseau d’abord, tests unitaires `tests.html`.
+- **`v2.2.0`** : notation SM-2 à 4 niveaux, 5 modes d’exercice (classique, inversé, saisie tolérante, QCM auto, dictée), anneau d’objectif quotidien, oral optionnel.
+- **`v2.3.0`** : page **Statistiques** (calendrier 12 semaines, prévision 7 jours, badges) et page **Réglages**.
+- **`v2.4.0`** : page **Lexique**, **Carnet personnel** intégré au SRS et 10 leçons par langue (30 au total).
+- **`v2.5.0`** : mode sombre (automatique/manuel), animation des cartes et audit d’accessibilité.
+- **`v2.6.0`** : **Tuteur IA de conversation** par thématique (10 scénarios EN/IT/ES, Gemini/Groq/Ollama gratuits + mode démo) et **fiches bilans** avec ajout en 1 clic au carnet SRS.
+- **`v3.0.0`** *(version actuelle)* : **Comptes utilisateurs & synchronisation multi-appareils Supabase** avec **fusion intelligente hors-ligne** (union des mots, leçons, carnet, fiches IA et meilleure progression SRS).
 
-## Lancer et tester en local
-
-Depuis le dossier `apprentissage-langues`, lance :
+## Lancer en local
 
 ```bash
 python3 -m http.server 8000
 ```
 
 - Application : <http://localhost:8000>
-- Suite de tests unitaires : <http://localhost:8000/tests.html>
+- Tests unitaires : <http://localhost:8000/tests.html>
 
-## Structure du projet
+## Configurer la synchronisation cloud (Supabase gratuit — 1 minute)
 
-```text
-apprentissage-langues/
-├── index.html
-├── tests.html
-├── styles.css
-├── manifest.webmanifest
-├── sw.js
-├── icons/
-├── data/
-│   ├── themes.js
-│   ├── vocab-en.js
-│   ├── vocab-it.js
-│   ├── vocab-es.js
-│   ├── lessons.js
-│   └── lessons-extra.js
-└── js/
-    ├── main.js
-    ├── data.js
-    ├── router.js
-    ├── tests.js
-    ├── core/        # dates.js, srs.js, match.js, progress.js
-    ├── services/    # storage.js, speech.js, pwa.js
-    ├── ui/          # dom.js, theme.js
-    └── views/       # dashboard, path, cards, lessons, lexicon, stats, settings
-```
+1. Crée un projet gratuit sur [supabase.com](https://supabase.com).
+2. Ouvre **SQL Editor → New query**, colle le contenu de [`supabase/schema.sql`](supabase/schema.sql) et clique sur **Run** (crée la table `user_progress` protégée par Row Level Security).
+3. Dans **Project Settings → API**, copie ton **Project URL** et ta **anon public key**, puis colle-les dans **Lingua → ⚙ Réglages → Compte & Synchronisation Cloud**.
+4. Crée ton compte (ou connecte-toi) : ta progression locale est fusionnée automatiquement avec le cloud et synchronisée sur tous tes appareils, y compris après un usage hors-ligne.

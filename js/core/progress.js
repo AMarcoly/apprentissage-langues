@@ -48,6 +48,7 @@ export function emptyStudy(theme = "all") {
 export function emptyProgress() {
   return {
     schemaVersion: SCHEMA_VERSION,
+    updatedAt: null,
     language: "en",
     goal: "daily",
     settings: defaultSettings(),
@@ -125,6 +126,9 @@ export function normalizeProgress(saved, catalog = {}, today = todayIso()) {
 
   out.language = LANGUAGES.includes(src.language) && (deckSizes[src.language] || 0) > 0 ? src.language : "en";
   out.goal = GOALS.includes(src.goal) ? src.goal : "daily";
+  out.updatedAt = typeof src.updatedAt === "string" && Number.isFinite(Date.parse(src.updatedAt))
+    ? src.updatedAt
+    : null;
 
   const settings = src.settings && typeof src.settings === "object" ? src.settings : {};
   if (SESSION_SIZES.includes(settings.sessionSize)) out.settings.sessionSize = settings.sessionSize;

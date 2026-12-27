@@ -11,6 +11,7 @@ import {
 import { normalizeProgress, computeStreak, computeLevel } from "./core/progress.js";
 import { checkAnswer, normalizeAnswer } from "./core/match.js";
 import { extractJsonObject, parseChatReply, normalizeSummaryReport } from "./core/ai-report.js";
+import { mergeProgress } from "./core/merge.js";
 
 const results = [];
 
@@ -174,6 +175,55 @@ test("ai-report: extraction JSON (avec bloc markdown) et normalisation de fiche 
   assertEqual(summary.mastered, ["Salutations"]);
   assertEqual(summary.vocabulary.length, 1);
   assert(extractJsonObject("texte avant {\"ok\":true} texte après").ok === true);
+});
+
+test("merge: fusion intelligente hors-ligne (union des mots, leçons, carnet, fiches IA et meilleur SRS)", () => {
+  const catalog = {
+    deckSizes: { en: 500, it: 500, es: 500 },
+    lessonIds: { en: ["sounds", "greetings", "sentences"], it: [], es: [] },
+    themeIds: ["salutations"]
+  };
+  const local = {
+    updatedAt: "2026-12-27T10:00:00.000Z",
+    language: "en",
+    learned: { en: [0, 1], it: [], es: [] },
+    srs: {
+      en: {
+        0: { ease: 2.5, interval: 3, reps: 2, lapses: 0, due: "2026-12-30", last: "2026-12-27", reviews: 2 },
+        1: { ease: 2.5, interval: 1, reps: 1, lapses: 0, due: "2026-12-28", last: "2026-12-27", reviews: 1 }
+      }
+    },
+    completedLessons: { en: ["sounds"], it: [], es: [] },
+    customCards: { en: [{ id: "c-local", theme: "custom", prompt: "Salut", answer: "Hey" }], it: [], es: [] },
+    history: { "2026-12-27": { en: { r: 8, c: 7, n: 2, l: 1 } } },
+    activityDates: ["2026-12-27"]
+  };
+  const remote = {
+    updatedAt: "2026-12-27T12:00:00.000Z",
+    language: "it",
+    learned: { en: [0, 2], it: [0], es: [] },
+    srs: {
+      en: {
+        0: { ease: 2.65, interval: 8, reps: 3, lapses: 0, due: "2027-01-04", last: "2026-12-27", reviews: 4 },
+        2: { ease: 2.5, interval: 1, reps: 1, lapses: 0, due: "2026-12-28", last: "2026-12-27", reviews: 1 }
+      }
+    },
+    completedLessons: { en: ["greetings"], it: [], es: [] },
+    customCards: { en: [{ id: "c-remote", theme: "custom", prompt: "Merci beaucoup", answer: "Thanks a lot" }], it: [], es: [] },
+    history: { "2026-12-27": { en: { r: 5, c: 5, n: 4, l: 0 } } },
+    activityDates: ["2026-12-26", "2026-12-27"]
+  };
+
+  const merged = mergeProgress(local, remote, catalog, "2026-12-27");
+  assertEqual(merged.language, "it", "préférence la plus récente (remote) gagnante");
+  assertEqual(merged.learned.en.sort((a, b) => a - b), [0, 1, 2], "union des mots appris");
+  assertEqual(merged.srs.en[0].reviews, 4, "meilleure entrée SRS conservée");
+  assertEqual(merged.srs.en[1].interval, 1, "carte locale conservée");
+  assertEqual(merged.srs.en[2].interval, 1, "carte distante conservée");
+  assertEqual(merged.completedLessons.en.sort(), ["greetings", "sounds"], "union des leçons");
+  assertEqual(merged.customCards.en.length, 2, "union du carnet personnel");
+  assertEqual(merged.history["2026-12-27"].en, { r: 8, c: 7, n: 4, l: 1 }, "max par compteur journalier");
+  assertEqual(merged.activityDates, ["2026-12-26", "2026-12-27"]);
 });
 
 // Render results

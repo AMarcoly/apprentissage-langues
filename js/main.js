@@ -1,6 +1,7 @@
 import { $ } from "./ui/dom.js";
 import { applyTheme, nextThemeMode } from "./ui/theme.js";
-import { loadProgress, getProgress, commit, subscribe } from "./services/storage.js";
+import { loadProgress, getProgress, commit, subscribe, triggerCloudSync } from "./services/storage.js";
+import { onCloudStatus, getCloudStatus } from "./services/supabase.js";
 import { initPwa } from "./services/pwa.js";
 import { registerView, initRouter } from "./router.js";
 import { initDashboard, renderDashboard } from "./views/dashboard.js";
@@ -14,6 +15,32 @@ import { initSettings, renderSettings } from "./views/settings.js";
 
 const languageSelect = $("#language-select");
 const themeToggle = $("#theme-toggle-button");
+const cloudPill = $("#cloud-status-pill");
+
+function renderCloudPill(status = getCloudStatus()) {
+  if (!cloudPill) return;
+  if (!status.signedIn) {
+    cloudPill.textContent = "☁ Compte";
+    cloudPill.className = "button button-outline cloud-pill";
+    cloudPill.title = "Se connecter ou configurer la synchronisation Supabase";
+    return;
+  }
+  if (status.state === "syncing") {
+    cloudPill.textContent = "↻ Sync…";
+    cloudPill.className = "button button-outline cloud-pill syncing";
+  } else if (status.state === "offline") {
+    cloudPill.textContent = "☁ Hors-ligne";
+    cloudPill.className = "button button-outline cloud-pill";
+  } else if (status.state === "error") {
+    cloudPill.textContent = "⚠ Sync";
+    cloudPill.className = "button button-outline cloud-pill error";
+    cloudPill.title = status.error || "Erreur de synchronisation";
+  } else {
+    cloudPill.textContent = "☁ Synchronisé";
+    cloudPill.className = "button button-outline cloud-pill synced";
+    cloudPill.title = `Connecté : ${status.email}`;
+  }
+}
 
 function renderAll() {
   const p = getProgress();
@@ -77,6 +104,18 @@ window.matchMedia?.("(prefers-color-scheme: dark)").addEventListener?.("change",
 });
 
 renderAll();
+renderCloudPill();
+onCloudStatus((status) => {
+  renderCloudPill(status);
+  renderSettings();
+});
+window.addEventListener("online", () => {
+  renderCloudPill();
+  triggerCloudSync().catch(() => {});
+});
+if (getCloudStatus().signedIn && navigator.onLine !== false) {
+  triggerCloudSync().catch(() => {});
+}
 startSession();
 initRouter();
 initPwa();

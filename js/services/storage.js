@@ -1,6 +1,7 @@
 import { emptyProgress, normalizeProgress, SCHEMA_VERSION } from "../core/progress.js";
 import { todayIso } from "../core/dates.js";
 import { catalogInfo } from "../data.js";
+import { syncWithCloud, loadSession, isCloudConfigured } from "./supabase.js";
 
 // Key kept from the first prototype so existing progress is picked up automatically.
 const STORAGE_KEY = "lingua-prototype-v1";
@@ -9,6 +10,8 @@ const SUPPORTED_BACKUP_VERSIONS = [1, 2, 3];
 let progress = emptyProgress();
 let readFailed = false;
 let message = "Sauvegarde automatique dans ce navigateur.";
+let syncTimer = null;
+let syncInFlight = false;
 const listeners = new Set();
 
 function notify() {
@@ -67,11 +70,38 @@ export function saveProgress() {
   }
 }
 
-// Mutates the progress, saves it and refreshes every view.
+// Mutates the progress, saves it, refreshes every view and schedules a cloud sync if signed in.
 export function commit(mutator) {
   mutator(progress);
+  progress.updatedAt = new Date().toISOString();
   saveProgress();
   notify();
+  scheduleCloudSync();
+}
+
+export function scheduleCloudSync(delay = 2500) {
+  if (!isCloudConfigured() || !loadSession() || navigator.onLine === false) return;
+  if (syncTimer) window.clearTimeout(syncTimer);
+  syncTimer = window.setTimeout(() => {
+    syncTimer = null;
+    triggerCloudSync().catch(() => {});
+  }, delay);
+}
+
+export async function triggerCloudSync() {
+  if (syncInFlight || !isCloudConfigured() || !loadSession()) return null;
+  syncInFlight = true;
+  try {
+    const merged = await syncWithCloud(progress);
+    if (merged) {
+      progress = merged;
+      saveProgress();
+      notify();
+    }
+    return merged;
+  } finally {
+    syncInFlight = false;
+  }
 }
 
 export function exportBackup() {
