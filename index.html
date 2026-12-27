@@ -21,7 +21,7 @@
     <script src="data/vocab-it.js" defer></script>
     <script src="data/vocab-es.js" defer></script>
     <script src="data/lessons.js" defer></script>
-    <script src="app.js" defer></script>
+    <script type="module" src="js/main.js"></script>
   </head>
   <body>
     <div class="app-shell">
@@ -45,6 +45,10 @@
       </header>
       <div class="offline-banner" id="offline-banner" role="status" aria-live="polite" hidden>
         Mode hors-ligne actif — tes flashcards, tes leçons et ta progression restent disponibles.
+      </div>
+      <div class="update-banner" id="update-banner" role="status" aria-live="polite" hidden>
+        <span>Nouvelle version disponible.</span>
+        <button class="button button-outline update-reload-button" id="update-reload-button" type="button">Recharger</button>
       </div>
 
       <div class="layout">
@@ -278,6 +282,16 @@
                   <option value="20">20 cartes</option>
                 </select>
               </label>
+              <label class="control-field control-field-small">
+                <span>Nouveaux / jour</span>
+                <select id="new-per-day-select">
+                  <option value="5">5 / jour</option>
+                  <option value="10">10 / jour</option>
+                  <option value="15">15 / jour</option>
+                  <option value="20">20 / jour</option>
+                  <option value="30">30 / jour</option>
+                </select>
+              </label>
               <div class="srs-pill" id="srs-status-pill">0 à réviser aujourd’hui</div>
             </div>
 
@@ -322,6 +336,10 @@
               </div>
               <div class="study-actions" id="restart-actions" hidden>
                 <button class="button button-dark button-wide" id="restart-button" type="button">Nouvelle série</button>
+              </div>
+              <div class="study-actions rating-actions" id="empty-actions" hidden>
+                <button class="button button-dark" id="extra-new-button" type="button">Apprendre 10 mots de plus</button>
+                <button class="button button-outline" id="practice-button" type="button">Révision libre</button>
               </div>
               <p class="keyboard-hint" aria-hidden="true">Raccourcis : Espace pour révéler · 1 À revoir · 2 Je savais · A Audio</p>
             </div>

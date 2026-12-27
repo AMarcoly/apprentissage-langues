@@ -1,15 +1,28 @@
-const CACHE_NAME = "lingua-cache-v2.0.0";
+const CACHE_NAME = "lingua-cache-v2.1.0";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
-  "./app.js",
   "./manifest.webmanifest",
   "./data/themes.js",
   "./data/vocab-en.js",
   "./data/vocab-it.js",
   "./data/vocab-es.js",
   "./data/lessons.js",
+  "./js/main.js",
+  "./js/data.js",
+  "./js/router.js",
+  "./js/core/dates.js",
+  "./js/core/srs.js",
+  "./js/core/progress.js",
+  "./js/services/storage.js",
+  "./js/services/speech.js",
+  "./js/services/pwa.js",
+  "./js/ui/dom.js",
+  "./js/views/dashboard.js",
+  "./js/views/path.js",
+  "./js/views/cards.js",
+  "./js/views/lessons.js",
   "./icons/icon.svg",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
@@ -42,13 +55,14 @@ self.addEventListener("message", (event) => {
   }
 });
 
+// Network-first with cache fallback: avoids serving mismatched HTML/JS after an update,
+// while still working completely offline.
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) {
-    // Let external requests (e.g. Google Fonts) try network with cache fallback
     event.respondWith(
       caches.open(CACHE_NAME).then((cache) =>
         fetch(request)
@@ -62,34 +76,25 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Same-origin: cache-first with background revalidation (offline-ready)
   event.respondWith(
     caches.open(CACHE_NAME).then(async (cache) => {
-      const cached = await cache.match(request);
-      const networkPromise = fetch(request)
-        .then((response) => {
-          if (response && response.ok) {
-            cache.put(request, response.clone());
-          }
-          return response;
-        })
-        .catch(() => null);
-
-      if (cached) {
-        event.waitUntil(networkPromise);
-        return cached;
+      try {
+        const response = await fetch(request);
+        if (response && response.ok) {
+          cache.put(request, response.clone());
+        }
+        return response;
+      } catch {
+        const cached = await cache.match(request);
+        if (cached) return cached;
+        if (request.mode === "navigate") {
+          return cache.match("./index.html");
+        }
+        return new Response("Contenu indisponible hors-ligne.", {
+          status: 503,
+          headers: { "Content-Type": "text/plain; charset=utf-8" }
+        });
       }
-
-      const networkResponse = await networkPromise;
-      if (networkResponse) return networkResponse;
-
-      if (request.mode === "navigate") {
-        return cache.match("./index.html");
-      }
-      return new Response("Contenu indisponible hors-ligne.", {
-        status: 503,
-        headers: { "Content-Type": "text/plain; charset=utf-8" }
-      });
     })
   );
 });

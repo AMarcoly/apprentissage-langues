@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Lingua — Tests unitaires</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+      .test-shell { max-width: 780px; margin: 40px auto; padding: 0 20px; }
+      .test-summary { padding: 16px 20px; border-radius: 12px; font-weight: 700; margin-bottom: 18px; }
+      .test-summary.pass { background: #e7eee5; color: #364d2f; }
+      .test-summary.fail { background: #fdf3ee; color: #8c4530; }
+      .test-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+      .test-item { padding: 12px 15px; border: 1px solid #e6e7e0; border-radius: 10px; background: #fff; font-size: 13px; }
+      .test-item.pass { border-left: 4px solid #879c7b; }
+      .test-item.fail { border-left: 4px solid #d97155; background: #fff9f7; }
+      .test-error { margin-top: 6px; font-family: monospace; font-size: 12px; color: #8c4530; white-space: pre-wrap; }
+    </style>
+    <script type="module" src="js/tests.js"></script>
+  </head>
+  <body>
+    <main class="test-shell">
+      <p class="eyebrow">SUITE DE TESTS</p>
+      <h1>Tests unitaires Lingua</h1>
+      <p class="muted" style="margin-bottom: 18px;">Vérifie la répétition espacée, la série quotidienne et la migration des sauvegardes directement dans le navigateur.</p>
+      <div class="test-summary" id="test-summary">Exécution en cours…</div>
+      <ul class="test-list" id="test-list"></ul>
+    </main>
+  </body>
+</html>
