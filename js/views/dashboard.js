@@ -3,7 +3,7 @@ import { getProgress, getStorageMessage, setStorageMessage, commit, exportBackup
 import { deckFor, lessonsFor, themes, cardIdsForTheme, LANGUAGE_META } from "../data.js";
 import { todayIso } from "../core/dates.js";
 import { countDue } from "../core/srs.js";
-import { computeStreak, computeLevel, newCardsToday } from "../core/progress.js";
+import { computeStreak, computeLevel, newCardsToday, reviewsToday } from "../core/progress.js";
 import { showView } from "../router.js";
 import { startSession } from "./cards.js";
 import { openLesson, closeLesson } from "./lessons.js";
@@ -87,6 +87,18 @@ export function renderDashboard() {
   const newLeft = Math.max(0, p.settings.newPerDay - newCardsToday(p, lang, today));
   const streak = computeStreak(p.activityDates, today);
   const level = computeLevel(p, lang);
+  const doneToday = reviewsToday(p, lang, today);
+  const dailyGoal = p.settings.dailyGoal || 20;
+  const ringRatio = Math.min(doneToday / dailyGoal, 1);
+  const ringCircumference = 125.66; // 2 * pi * 20
+
+  if (els.dailyGoalValue) {
+    els.dailyGoalValue.textContent = `${doneToday} / ${dailyGoal}`;
+    els.dailyGoalStatus.textContent = doneToday >= dailyGoal
+      ? "Objectif quotidien atteint !"
+      : `Encore ${plural(dailyGoal - doneToday, "carte")} pour ton objectif du jour`;
+    els.dailyGoalRing.style.strokeDashoffset = String(ringCircumference * (1 - ringRatio));
+  }
 
   els.goal.value = p.goal;
   els.heroLanguage.textContent = `${meta.upper} · ${level}`;
@@ -159,7 +171,10 @@ export function initDashboard() {
     nextKicker: $("#next-card-kicker"),
     nextTitle: $("#next-card-title"),
     nextDesc: $("#next-card-desc"),
-    nextButton: $("#next-card-button")
+    nextButton: $("#next-card-button"),
+    dailyGoalValue: $("#daily-goal-value"),
+    dailyGoalStatus: $("#daily-goal-status"),
+    dailyGoalRing: $("#daily-goal-ring-fill")
   });
 
   els.goal.addEventListener("change", () => {

@@ -9,6 +9,7 @@ import {
   masteryLevel
 } from "./core/srs.js";
 import { normalizeProgress, computeStreak, computeLevel } from "./core/progress.js";
+import { checkAnswer, normalizeAnswer } from "./core/match.js";
 
 const results = [];
 
@@ -148,6 +149,14 @@ test("progress: computeLevel évolue selon les mots appris et les leçons", () =
   assertEqual(computeLevel(p, "en"), "DÉBUTANT");
   p.completedLessons.en = ["a", "b"];
   assertEqual(computeLevel(p, "en"), "DÉBUTANT +");
+});
+
+test("match: tolérance aux accents, à la ponctuation, aux alternatives et petites fautes", () => {
+  assertEqual(normalizeAnswer("¿Cómo está?"), "como esta");
+  assert(checkAnswer("como esta", "¿Cómo está?").exact, "sans accents ni ¿?");
+  assert(checkAnswer("Arrivedercci", "Arrivederci").typo, "1 faute de frappe tolérée");
+  assert(!checkAnswer("Bonjour", "Goodbye").ok, "mot différent refusé");
+  assert(checkAnswer("Hi", "Hi / Hello").exact, "alternative / acceptée");
 });
 
 // Render results

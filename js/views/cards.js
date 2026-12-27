@@ -1,10 +1,12 @@
-import { $, h, plural } from "../ui/dom.js";
+import { $, h, setContent, plural, seededShuffle } from "../ui/dom.js";
 import { getProgress, commit, saveProgress } from "../services/storage.js";
 import { deckFor, themes, themeById, cardIdsForTheme, LANGUAGE_META } from "../data.js";
 import { todayIso, diffDaysIso } from "../core/dates.js";
 import {
   GRADES,
   schedule,
+  previewIntervals,
+  formatInterval,
   buildQueue,
   buildPracticeQueue,
   countDue,
@@ -12,8 +14,16 @@ import {
   masteryLevel,
   nextDueDate
 } from "../core/srs.js";
-import { dayLog, recordActivity, newCardsToday, SESSION_SIZES, NEW_PER_DAY_OPTIONS } from "../core/progress.js";
-import { speak } from "../services/speech.js";
+import { checkAnswer } from "../core/match.js";
+import {
+  dayLog,
+  recordActivity,
+  newCardsToday,
+  SESSION_SIZES,
+  NEW_PER_DAY_OPTIONS,
+  EXERCISE_MODES
+} from "../core/progress.js";
+import { speak, speechRecSupported, listenOnce, stopListening } from "../services/speech.js";
 import { activeView } from "../router.js";
 
 const els = {};
@@ -24,9 +34,12 @@ function emptySession(mode = "srs") {
 }
 
 let session = emptySession();
+let exerciseResult = null; // { ok, exact, typo, userText, chosenIdx }
+let isListening = false;
 
 const currentLang = () => getProgress().language;
 const currentTheme = () => getProgress().activeTheme[currentLang()] || "all";
+const currentExercise = () => getProgress().settings.exerciseMode || "classic";
 const currentCardId = () => session.queue[session.index];
 
 function currentCard() {
@@ -71,6 +84,9 @@ export function availability(themeId = currentTheme()) {
 }
 
 export function startSession({ reset = false, mode = "srs", extraNew = false } = {}) {
+  stopListening();
+  isListening = false;
+  exerciseResult = null;
   const p = getProgress();
   const lang = p.language;
   const today = todayIso();
@@ -108,6 +124,9 @@ export function startSession({ reset = false, mode = "srs", extraNew = false } =
 }
 
 function advance() {
+  stopListening();
+  isListening = false;
+  exerciseResult = null;
   session.index += 1;
   if (session.index >= session.queue.length && session.reviewQueue.length > 0) {
     session.queue = [...session.reviewQueue];
@@ -153,13 +172,77 @@ export function gradeCurrent(grade) {
   });
 }
 
-function sayCard(field, rate) {
-  const card = currentCard();
-  if (!card || !session.answerVisible) return;
-  speak(card[field], {
+function sayText(text, rate = 1) {
+  if (!text) return;
+  speak(text, {
     lang: LANGUAGE_META[currentLang()].speech,
     rate,
-    onStatus: (text) => { els.audioStatus.textContent = text; }
+    onStatus: (msg) => { els.audioStatus.textContent = msg; }
+  });
+}
+
+function sayCard(field, rate) {
+  const card = currentCard();
+  if (!card) return;
+  const mode = currentExercise();
+  const frontAudioAllowed = mode === "reverse" || mode === "dictation";
+  if (!session.answerVisible && !frontAudioAllowed) return;
+  sayText(card[field], rate);
+}
+
+function buildQcmChoices(lang, cardId) {
+  const deck = deckFor(lang);
+  const card = deck[cardId];
+  const sameTheme = cardIdsForTheme(lang, card.theme).filter((id) => id !== cardId);
+  const pool = sameTheme.length >= 3 ? sameTheme : deck.map((_, i) => i).filter((id) => id !== cardId);
+  const shuffled = seededShuffle(pool.map(String), `qcm:${lang}:${cardId}:${todayIso()}`);
+  const distractorIds = shuffled.slice(0, 3).map((item) => Number(item.text));
+  const options = [
+    { id: cardId, text: card.answer, correct: true },
+    ...distractorIds.map((id) => ({ id, text: deck[id].answer, correct: false }))
+  ];
+  return seededShuffle(options.map((o) => JSON.stringify(o)), `qcm-order:${lang}:${cardId}:${todayIso()}`)
+    .map((item) => JSON.parse(item.text));
+}
+
+function submitTypedAnswer() {
+  const card = currentCard();
+  if (!card || session.answerVisible) return;
+  const raw = els.typingInput.value.trim();
+  if (!raw) return;
+  const res = checkAnswer(raw, card.answer);
+  exerciseResult = { ...res, userText: raw };
+  session.answerVisible = true;
+  persist();
+  renderCards();
+}
+
+function triggerPronunciationCheck() {
+  const card = currentCard();
+  if (!card || !session.answerVisible) return;
+  if (isListening) {
+    stopListening();
+    isListening = false;
+    els.speakButton.textContent = "🎙️ Répéter";
+    return;
+  }
+  isListening = true;
+  els.speakButton.textContent = "⏹ Arrêter";
+  listenOnce({
+    lang: LANGUAGE_META[currentLang()].speech,
+    onStatus: (msg) => { els.audioStatus.textContent = msg; },
+    onResult: (alts) => {
+      const matched = alts.find((t) => checkAnswer(t, card.answer).ok);
+      if (matched) {
+        els.audioStatus.textContent = `Bien prononcé ! Entendu : « ${matched} »`;
+      } else {
+        els.audioStatus.textContent = `Entendu : « ${alts[0] || "…"} » — attendu : « ${card.answer} »`;
+      }
+    },
+    onEnd: () => {
+      isListening = false;
+      if (els.speakButton) els.speakButton.textContent = "🎙️ Répéter";
+    }
   });
 }
 
@@ -196,6 +279,11 @@ function populateControls() {
   els.themeSelect.value = currentTheme();
   els.sessionSize.value = String(p.settings.sessionSize);
   els.newPerDay.value = String(p.settings.newPerDay);
+  els.exerciseMode.value = currentExercise();
+  if (els.speechRecToggle) {
+    els.speechRecToggle.checked = Boolean(p.settings.speechRecEnabled);
+    els.speechRecWrap.hidden = !speechRecSupported;
+  }
 }
 
 function renderEmptyState(avail) {
@@ -229,7 +317,7 @@ function renderSummary(avail, practice) {
   els.srsBadge.classList.add("mastered");
   els.prompt.textContent = "Belle session !";
   els.answerWord.textContent = reviewed
-    ? `${correct} / ${plural(reviewed, "réponse juste", "réponses justes").replace(/^\d+ /, `${reviewed} `)}`
+    ? `${correct} / ${reviewed} ${reviewed > 1 ? "réponses retenues" : "réponse retenue"}`
     : "Chaque révision compte.";
   if (practice) {
     els.example.textContent = "Révision libre terminée : ta planification n’a pas été modifiée.";
@@ -242,6 +330,14 @@ function renderSummary(avail, practice) {
   els.restartActions.hidden = false;
 }
 
+function updateGradeHints(entry, practice) {
+  const previews = previewIntervals(entry);
+  els.gradeAgainHint.textContent = practice ? "Revoir" : formatInterval(previews[GRADES.AGAIN]);
+  els.gradeHardHint.textContent = practice ? "Libre" : formatInterval(previews[GRADES.HARD]);
+  els.gradeGoodHint.textContent = practice ? "Libre" : formatInterval(previews[GRADES.GOOD]);
+  els.gradeEasyHint.textContent = practice ? "Libre" : formatInterval(previews[GRADES.EASY]);
+}
+
 export function renderCards() {
   if (!els.prompt) return;
   populateControls();
@@ -252,6 +348,7 @@ export function renderCards() {
   const total = session.queue.length;
   const finished = session.index >= total;
   const practice = session.mode === "practice";
+  const exercise = currentExercise();
 
   els.deckLabel.textContent = `${practice ? "RÉVISION LIBRE · " : ""}${theme ? theme.label.toUpperCase() : `TOUS LES THÈMES (${deckFor(lang).length} MOTS)`}`;
   els.pill.textContent = avail.due > 0
@@ -264,6 +361,10 @@ export function renderCards() {
   els.srsBadge.classList.remove("mastered");
   els.emptyActions.hidden = true;
   els.restartActions.hidden = true;
+  els.frontAudioControls.hidden = true;
+  els.typingForm.hidden = true;
+  els.qcmOptions.hidden = true;
+  els.exerciseFeedback.hidden = true;
 
   if (total === 0 || finished) {
     els.audioControls.hidden = true;
@@ -283,21 +384,83 @@ export function renderCards() {
     renderCards();
     return;
   }
-  const level = masteryLevel(p.srs[lang][id]);
+  const entry = p.srs[lang][id];
+  const level = masteryLevel(entry);
   const cardTheme = themeById(card.theme);
+  const shown = session.answerVisible;
+
   els.themeBadge.textContent = cardTheme ? cardTheme.shortLabel : "Vocabulaire";
   els.srsBadge.textContent = practice ? "Révision libre" : MASTERY_LABELS[level];
   els.srsBadge.classList.toggle("mastered", level === "mastered");
-  els.prompt.textContent = card.prompt;
-  els.answerWord.textContent = card.answer;
+
+  // Front & back according to exercise mode
+  if (exercise === "reverse") {
+    els.prompt.textContent = card.answer;
+    els.answerWord.textContent = card.prompt;
+    els.frontAudioControls.hidden = shown;
+  } else if (exercise === "dictation") {
+    els.prompt.textContent = shown ? card.prompt : "Écoute et écris ce que tu entends";
+    els.answerWord.textContent = card.answer;
+    els.frontAudioControls.hidden = shown;
+  } else {
+    els.prompt.textContent = card.prompt;
+    els.answerWord.textContent = card.answer;
+  }
+
   els.example.textContent = card.example;
   els.exampleFr.textContent = card.exampleFr || "";
 
-  const shown = session.answerVisible;
+  // Interactive front controls for typing / dictation / QCM
+  if (!shown && (exercise === "typing" || exercise === "dictation")) {
+    els.typingForm.hidden = false;
+    els.typingInput.value = "";
+    els.typingInput.placeholder = exercise === "dictation"
+      ? `Écris en ${LANGUAGE_META[lang].label.toLowerCase()}…`
+      : `Traduis en ${LANGUAGE_META[lang].label.toLowerCase()}…`;
+    window.setTimeout(() => els.typingInput?.focus(), 0);
+  }
+
+  if (!shown && exercise === "qcm") {
+    const choices = buildQcmChoices(lang, id);
+    els.qcmOptions.hidden = false;
+    setContent(els.qcmOptions, ...choices.map((choice, idx) =>
+      h("button", {
+        type: "button",
+        class: "quiz-option card-qcm-option",
+        text: choice.text,
+        onClick: () => {
+          exerciseResult = { ok: choice.correct, exact: choice.correct, typo: false, userText: choice.text, chosenIdx: idx };
+          session.answerVisible = true;
+          persist();
+          renderCards();
+        }
+      })
+    ));
+  }
+
+  if (shown && exerciseResult) {
+    els.exerciseFeedback.hidden = false;
+    if (exerciseResult.exact) {
+      els.exerciseFeedback.className = "exercise-feedback ok";
+      els.exerciseFeedback.textContent = `Exact ! « ${exerciseResult.userText} »`;
+    } else if (exerciseResult.typo) {
+      els.exerciseFeedback.className = "exercise-feedback ok";
+      els.exerciseFeedback.textContent = `Presque exact (petite faute de frappe) : tu as écrit « ${exerciseResult.userText} ».`;
+    } else {
+      els.exerciseFeedback.className = "exercise-feedback hint";
+      els.exerciseFeedback.textContent = `Tu as répondu « ${exerciseResult.userText} » — bonne réponse : « ${card.answer} ».`;
+    }
+  }
+
   els.answer.hidden = !shown;
   els.audioControls.hidden = !shown;
-  els.revealActions.hidden = shown;
+  els.speakButton.hidden = !(shown && speechRecSupported && p.settings.speechRecEnabled);
+  els.revealActions.hidden = shown || exercise === "qcm";
+  els.revealButton.textContent = (exercise === "typing" || exercise === "dictation")
+    ? "Passer et voir la réponse"
+    : "Voir la réponse";
   els.ratingActions.hidden = !shown;
+  if (shown) updateGradeHints(entry, practice);
 }
 
 function onKeyDown(event) {
@@ -309,15 +472,23 @@ function onKeyDown(event) {
   const key = (event.key || "").toLowerCase();
 
   if (!session.answerVisible) {
-    if ((event.code === "Space" || key === "enter") && tag !== "BUTTON") {
+    if ((event.code === "Space" || key === "enter") && tag !== "BUTTON" && currentExercise() !== "qcm") {
       event.preventDefault();
       reveal();
+    } else if (key === "a" && (currentExercise() === "reverse" || currentExercise() === "dictation")) {
+      event.preventDefault();
+      sayCard("answer", 1);
+    } else if (key === "s" && (currentExercise() === "reverse" || currentExercise() === "dictation")) {
+      event.preventDefault();
+      sayCard("answer", 0.7);
     }
     return;
   }
   const actions = {
     1: () => gradeCurrent(GRADES.AGAIN),
-    2: () => gradeCurrent(GRADES.GOOD),
+    2: () => gradeCurrent(GRADES.HARD),
+    3: () => gradeCurrent(GRADES.GOOD),
+    4: () => gradeCurrent(GRADES.EASY),
     a: () => sayCard("answer", 1),
     s: () => sayCard("answer", 0.7),
     e: () => sayCard("example", 0.95)
@@ -334,6 +505,9 @@ export function initCards() {
     themeSelect: $("#theme-select"),
     sessionSize: $("#session-size-select"),
     newPerDay: $("#new-per-day-select"),
+    exerciseMode: $("#exercise-mode-select"),
+    speechRecWrap: $("#speech-rec-wrap"),
+    speechRecToggle: $("#speech-rec-toggle"),
     pill: $("#srs-status-pill"),
     deckLabel: $("#deck-label"),
     counter: $("#card-counter"),
@@ -342,14 +516,25 @@ export function initCards() {
     themeBadge: $("#card-theme-badge"),
     srsBadge: $("#card-srs-badge"),
     prompt: $("#card-prompt"),
+    frontAudioControls: $("#front-audio-controls"),
+    typingForm: $("#typing-form"),
+    typingInput: $("#typing-input"),
+    qcmOptions: $("#card-qcm-options"),
+    exerciseFeedback: $("#card-exercise-feedback"),
     answer: $("#card-answer"),
     answerWord: $("#answer-word"),
     example: $("#answer-example"),
     exampleFr: $("#answer-example-fr"),
     audioControls: $("#audio-controls"),
+    speakButton: $("#audio-speak-button"),
     audioStatus: $("#audio-status"),
     revealActions: $("#reveal-actions"),
+    revealButton: $("#reveal-button"),
     ratingActions: $("#rating-actions"),
+    gradeAgainHint: $("#grade-again-hint"),
+    gradeHardHint: $("#grade-hard-hint"),
+    gradeGoodHint: $("#grade-good-hint"),
+    gradeEasyHint: $("#grade-easy-hint"),
     restartActions: $("#restart-actions"),
     emptyActions: $("#empty-actions"),
     extraNewButton: $("#extra-new-button"),
@@ -373,15 +558,39 @@ export function initCards() {
     commit((p) => { p.settings.newPerDay = count; });
     startSession({ reset: true });
   });
+  els.exerciseMode.addEventListener("change", () => {
+    const mode = els.exerciseMode.value;
+    if (!EXERCISE_MODES.includes(mode)) return;
+    exerciseResult = null;
+    commit((p) => { p.settings.exerciseMode = mode; });
+    renderCards();
+  });
+  els.speechRecToggle?.addEventListener("change", () => {
+    const enabled = els.speechRecToggle.checked;
+    commit((p) => { p.settings.speechRecEnabled = enabled; });
+    renderCards();
+  });
 
-  $("#reveal-button").addEventListener("click", reveal);
+  els.typingForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    submitTypedAnswer();
+  });
+
+  els.revealButton.addEventListener("click", reveal);
   $("#again-button").addEventListener("click", () => gradeCurrent(GRADES.AGAIN));
-  $("#known-button").addEventListener("click", () => gradeCurrent(GRADES.GOOD));
+  $("#hard-button").addEventListener("click", () => gradeCurrent(GRADES.HARD));
+  $("#good-button").addEventListener("click", () => gradeCurrent(GRADES.GOOD));
+  $("#easy-button").addEventListener("click", () => gradeCurrent(GRADES.EASY));
   $("#restart-button").addEventListener("click", () => startSession({ reset: true }));
   els.extraNewButton.addEventListener("click", () => startSession({ reset: true, extraNew: true }));
   els.practiceButton.addEventListener("click", () => startSession({ reset: true, mode: "practice" }));
+
+  $("#front-audio-button").addEventListener("click", () => sayCard("answer", 1));
+  $("#front-audio-slow-button").addEventListener("click", () => sayCard("answer", 0.7));
   $("#audio-button").addEventListener("click", () => sayCard("answer", 1));
   $("#audio-slow-button").addEventListener("click", () => sayCard("answer", 0.7));
   $("#audio-example-button").addEventListener("click", () => sayCard("example", 0.95));
+  els.speakButton.addEventListener("click", triggerPronunciationCheck);
+
   document.addEventListener("keydown", onKeyDown);
 }

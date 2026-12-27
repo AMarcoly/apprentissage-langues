@@ -2,6 +2,58 @@ export const speechSupported = typeof window !== "undefined"
   && "speechSynthesis" in window
   && typeof window.SpeechSynthesisUtterance === "function";
 
+const SpeechRecCtor = typeof window !== "undefined"
+  ? (window.SpeechRecognition || window.webkitSpeechRecognition || null)
+  : null;
+
+export const speechRecSupported = Boolean(SpeechRecCtor);
+
+let activeRecognition = null;
+
+export function stopListening() {
+  if (activeRecognition) {
+    try { activeRecognition.abort(); } catch { /* ignore */ }
+    activeRecognition = null;
+  }
+}
+
+export function listenOnce({ lang, onResult, onStatus, onEnd } = {}) {
+  if (!SpeechRecCtor) {
+    onStatus?.("La reconnaissance vocale n’est pas disponible dans ce navigateur.");
+    onEnd?.();
+    return;
+  }
+  cancelSpeech();
+  stopListening();
+  const rec = new SpeechRecCtor();
+  activeRecognition = rec;
+  rec.lang = lang;
+  rec.interimResults = false;
+  rec.maxAlternatives = 3;
+
+  rec.onstart = () => onStatus?.("Écoute en cours… prononce le mot.");
+  rec.onresult = (event) => {
+    const alts = Array.from(event.results?.[0] || []).map((r) => r.transcript).filter(Boolean);
+    onResult?.(alts);
+  };
+  rec.onerror = (event) => {
+    if (event.error === "not-allowed") onStatus?.("Accès au microphone refusé.");
+    else if (event.error === "no-speech") onStatus?.("Aucune voix détectée, réessaie.");
+    else if (event.error !== "aborted") onStatus?.("Reconnaissance vocale interrompue.");
+  };
+  rec.onend = () => {
+    if (activeRecognition === rec) activeRecognition = null;
+    onEnd?.();
+  };
+  try {
+    rec.start();
+  } catch {
+    activeRecognition = null;
+    onStatus?.("Impossible de démarrer le microphone.");
+    onEnd?.();
+  }
+}
+
 let voices = [];
 let playbackToken = 0;
 

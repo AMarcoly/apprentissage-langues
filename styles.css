@@ -238,7 +238,22 @@ h1 { margin: 9px 0 5px; font-size: clamp(26px, 3vw, 35px); font-weight: 700; }
 .stat-label { margin: 11px 0 2px; color: #787f86; font-size: 11px; }
 .stat-value { margin: 0; font: 700 21px "Manrope", sans-serif; }
 .stat-unit { color: #727983; font: 500 11px "DM Sans", sans-serif; }
-.stat-hint { margin: 4px 0 0; color: #8c9189; font-size: 10px; }
+.stat-hint { margin: 4px 0 0; color: #8c9189; font-size: 11px; }
+.daily-goal-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 13px;
+  padding: 15px 18px;
+  border: 1px solid #ecece6;
+  border-radius: 12px;
+  background: rgba(255,255,255,.84);
+}
+.goal-ring { flex: 0 0 auto; transform: rotate(-90deg); }
+.goal-ring-track { fill: none; stroke: #ecece6; stroke-width: 5; }
+.goal-ring-fill { fill: none; stroke: var(--green); stroke-width: 5; stroke-linecap: round; transition: stroke-dashoffset .35s ease; }
+.daily-goal-copy { flex: 1; }
+.daily-goal-value { margin: 4px 0 2px; font: 700 18px "Manrope", sans-serif; }
 .backup-card {
   display: flex;
   justify-content: space-between;
@@ -282,8 +297,9 @@ h1 { margin: 9px 0 5px; font-size: clamp(26px, 3vw, 35px); font-weight: 700; }
   align-items: end;
   gap: 10px;
 }
-.control-field { flex: 1 1 220px; }
-.control-field-small { flex: 0 1 128px; }
+.control-field { flex: 1 1 200px; }
+.control-field-mode { flex: 1 1 180px; }
+.control-field-small { flex: 0 1 124px; }
 .control-field select { width: 100%; padding: 9px 11px; font-size: 12px; font-weight: 500; }
 .srs-pill {
   padding: 10px 12px;
@@ -357,6 +373,56 @@ h1 { margin: 9px 0 5px; font-size: clamp(26px, 3vw, 35px); font-weight: 700; }
 .study-actions { display: flex; gap: 10px; margin-top: 12px; }
 .study-actions[hidden] { display: none; }
 .rating-actions > * { flex: 1; }
+.rating-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.grade-btn { flex-direction: column; gap: 2px; padding: 8px 6px; min-height: 52px; }
+.grade-btn small { font-size: 10px; font-weight: 500; opacity: .78; }
+.grade-again { border-color: #e6c2b5; color: #9c4a32; }
+.grade-easy { border-color: #c5d6be; color: #3f5937; }
+.typing-form {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.typing-form[hidden] { display: none; }
+.typing-input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 13px;
+  border: 1px solid #d7d9d1;
+  border-radius: 9px;
+  background: #fafaf7;
+  color: var(--ink);
+  font: 500 14px "DM Sans", sans-serif;
+}
+.typing-input:focus { outline: 2px solid var(--green); border-color: var(--green); background: #fff; }
+.card-qcm-options {
+  width: 100%;
+  max-width: 460px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+.card-qcm-options[hidden] { display: none; }
+.card-qcm-option { text-align: center; padding: 11px 12px; }
+.speech-rec-optin {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px solid #ecece6;
+  border-radius: 10px;
+  background: rgba(255,255,255,.7);
+  color: #6b727a;
+  font-size: 11px;
+  line-height: 1.45;
+  cursor: pointer;
+}
+.speech-rec-optin[hidden] { display: none; }
+.speech-rec-optin input { margin-top: 2px; }
 .keyboard-hint { margin: 14px 0 0; color: #9fa39c; text-align: center; font-size: 10px; }
 
 /* Lessons catalog & interactive player */

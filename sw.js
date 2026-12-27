@@ -1,4 +1,4 @@
-const CACHE_NAME = "lingua-cache-v2.1.0";
+const CACHE_NAME = "lingua-cache-v2.2.0";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -14,6 +14,7 @@ const CORE_ASSETS = [
   "./js/router.js",
   "./js/core/dates.js",
   "./js/core/srs.js",
+  "./js/core/match.js",
   "./js/core/progress.js",
   "./js/services/storage.js",
   "./js/services/speech.js",

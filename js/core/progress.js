@@ -7,6 +7,8 @@ export const GOALS = ["daily", "travel", "work"];
 export const CHECKPOINTS = ["describe-day", "simple-conversations", "express-thoughts"];
 export const SESSION_SIZES = [10, 15, 20];
 export const NEW_PER_DAY_OPTIONS = [5, 10, 15, 20, 30];
+export const DAILY_GOAL_OPTIONS = [10, 20, 30, 50];
+export const EXERCISE_MODES = ["classic", "reverse", "typing", "qcm", "dictation"];
 const LEGACY_INTERVALS = [0, 1, 3, 7, 14, 30];
 
 const perLanguage = (factory) => Object.fromEntries(LANGUAGES.map((lang) => [lang, factory(lang)]));
@@ -15,7 +17,13 @@ const clampInt = (value, min, max, fallback) =>
   (Number.isInteger(value) ? Math.min(Math.max(value, min), max) : fallback);
 
 export function defaultSettings() {
-  return { sessionSize: 10, newPerDay: 10 };
+  return {
+    sessionSize: 10,
+    newPerDay: 10,
+    dailyGoal: 20,
+    exerciseMode: "classic",
+    speechRecEnabled: false
+  };
 }
 
 export function emptyStudy(theme = "all") {
@@ -112,6 +120,9 @@ export function normalizeProgress(saved, catalog = {}, today = todayIso()) {
   if (SESSION_SIZES.includes(settings.sessionSize)) out.settings.sessionSize = settings.sessionSize;
   else if (SESSION_SIZES.includes(src.sessionSize)) out.settings.sessionSize = src.sessionSize;
   if (NEW_PER_DAY_OPTIONS.includes(settings.newPerDay)) out.settings.newPerDay = settings.newPerDay;
+  if (DAILY_GOAL_OPTIONS.includes(settings.dailyGoal)) out.settings.dailyGoal = settings.dailyGoal;
+  if (EXERCISE_MODES.includes(settings.exerciseMode)) out.settings.exerciseMode = settings.exerciseMode;
+  if (settings.speechRecEnabled === true) out.settings.speechRecEnabled = true;
 
   if (src.history && typeof src.history === "object") {
     for (const [date, day] of Object.entries(src.history)) {
@@ -199,6 +210,10 @@ export function recordActivity(progress, date) {
 
 export function newCardsToday(progress, lang, today) {
   return progress.history[today]?.[lang]?.n || 0;
+}
+
+export function reviewsToday(progress, lang, today) {
+  return progress.history[today]?.[lang]?.r || 0;
 }
 
 export function computeStreak(activityDates, today) {

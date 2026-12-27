@@ -137,6 +137,19 @@
               </article>
             </div>
 
+            <article class="daily-goal-card" aria-label="Objectif quotidien">
+              <svg class="goal-ring" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true">
+                <circle class="goal-ring-track" cx="24" cy="24" r="20" />
+                <circle class="goal-ring-fill" id="daily-goal-ring-fill" cx="24" cy="24" r="20" stroke-dasharray="125.66" stroke-dashoffset="125.66" />
+              </svg>
+              <div class="daily-goal-copy">
+                <p class="card-kicker">OBJECTIF QUOTIDIEN</p>
+                <p class="daily-goal-value"><span id="daily-goal-value">0 / 20</span> <span class="stat-unit">cartes</span></p>
+                <p class="stat-hint" id="daily-goal-status">Encore 20 cartes pour ton objectif du jour</p>
+              </div>
+              <button class="button button-outline" type="button" data-nav="cards">Réviser <span aria-hidden="true">→</span></button>
+            </article>
+
             <section class="backup-card" aria-labelledby="backup-title">
               <div>
                 <p class="eyebrow">TES DONNÉES</p>
@@ -274,6 +287,16 @@
                 <span>Thème</span>
                 <select id="theme-select"></select>
               </label>
+              <label class="control-field control-field-mode">
+                <span>Mode</span>
+                <select id="exercise-mode-select">
+                  <option value="classic">Flashcard (FR → Langue)</option>
+                  <option value="reverse">Sens inversé (Langue → FR)</option>
+                  <option value="typing">Saisie clavier</option>
+                  <option value="qcm">QCM automatique</option>
+                  <option value="dictation">Dictée audio</option>
+                </select>
+              </label>
               <label class="control-field control-field-small">
                 <span>Session</span>
                 <select id="session-size-select">
@@ -308,6 +331,21 @@
                   <span class="card-srs-badge" id="card-srs-badge">Nouveau</span>
                 </div>
                 <p class="card-prompt" id="card-prompt">Bonjour</p>
+                <div class="audio-controls" id="front-audio-controls" hidden>
+                  <button class="audio-button" id="front-audio-button" type="button">
+                    <span aria-hidden="true">🔊</span> Écouter
+                  </button>
+                  <button class="audio-button" id="front-audio-slow-button" type="button">
+                    <span aria-hidden="true">🐢</span> Lent
+                  </button>
+                </div>
+                <form class="typing-form" id="typing-form" hidden>
+                  <label class="sr-only" for="typing-input">Ta réponse</label>
+                  <input class="typing-input" id="typing-input" type="text" autocomplete="off" spellcheck="false" placeholder="Ta réponse…">
+                  <button class="button button-dark" type="submit">Vérifier</button>
+                </form>
+                <div class="card-qcm-options" id="card-qcm-options" hidden></div>
+                <div class="exercise-feedback" id="card-exercise-feedback" aria-live="polite" hidden></div>
                 <div class="card-answer" id="card-answer" hidden>
                   <div class="answer-divider"></div>
                   <p class="answer-word" id="answer-word">Hello</p>
@@ -324,15 +362,28 @@
                   <button class="audio-button" id="audio-example-button" type="button">
                     <span aria-hidden="true">💬</span> Exemple
                   </button>
+                  <button class="audio-button" id="audio-speak-button" type="button" hidden>
+                    <span aria-hidden="true">🎙️</span> Répéter
+                  </button>
                 </div>
               </article>
               <p class="audio-status" id="audio-status" aria-live="polite"></p>
               <div class="study-actions" id="reveal-actions">
                 <button class="button button-dark button-wide" id="reveal-button" type="button">Voir la réponse</button>
               </div>
-              <div class="study-actions rating-actions" id="rating-actions" hidden>
-                <button class="button button-outline" id="again-button" type="button">À revoir</button>
-                <button class="button button-dark" id="known-button" type="button">Je savais !</button>
+              <div class="study-actions rating-grid" id="rating-actions" hidden>
+                <button class="button button-outline grade-btn grade-again" id="again-button" type="button">
+                  <span>À revoir</span><small id="grade-again-hint">&lt; 1 j</small>
+                </button>
+                <button class="button button-outline grade-btn grade-hard" id="hard-button" type="button">
+                  <span>Difficile</span><small id="grade-hard-hint">1 j</small>
+                </button>
+                <button class="button button-dark grade-btn grade-good" id="good-button" type="button">
+                  <span>Bien</span><small id="grade-good-hint">1 j</small>
+                </button>
+                <button class="button button-outline grade-btn grade-easy" id="easy-button" type="button">
+                  <span>Facile</span><small id="grade-easy-hint">4 j</small>
+                </button>
               </div>
               <div class="study-actions" id="restart-actions" hidden>
                 <button class="button button-dark button-wide" id="restart-button" type="button">Nouvelle série</button>
@@ -341,7 +392,11 @@
                 <button class="button button-dark" id="extra-new-button" type="button">Apprendre 10 mots de plus</button>
                 <button class="button button-outline" id="practice-button" type="button">Révision libre</button>
               </div>
-              <p class="keyboard-hint" aria-hidden="true">Raccourcis : Espace pour révéler · 1 À revoir · 2 Je savais · A Audio</p>
+              <label class="speech-rec-optin" id="speech-rec-wrap" hidden>
+                <input type="checkbox" id="speech-rec-toggle">
+                <span>Activer l’entraînement oral (« Répéter ») — <em>sur Chrome/Edge, l’audio est envoyé aux serveurs de reconnaissance vocale du navigateur.</em></span>
+              </label>
+              <p class="keyboard-hint" aria-hidden="true">Raccourcis : Espace révéler · 1 À revoir · 2 Difficile · 3 Bien · 4 Facile · A/S/E Audio</p>
             </div>
           </section>
 
