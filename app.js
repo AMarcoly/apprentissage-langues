@@ -1551,3 +1551,59 @@ elements.importBackup.addEventListener("change", async () => {
 
 updateDashboard();
 startSession();
+
+/* PWA v2: hash navigation shortcuts, offline indicator, install prompt & Service Worker */
+const installAppButton = document.querySelector("#install-app-button");
+const offlineBanner = document.querySelector("#offline-banner");
+let deferredInstallPrompt = null;
+
+function syncOfflineBanner() {
+  if (!offlineBanner) return;
+  offlineBanner.hidden = navigator.onLine !== false;
+}
+
+window.addEventListener("online", syncOfflineBanner);
+window.addEventListener("offline", syncOfflineBanner);
+syncOfflineBanner();
+
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  if (installAppButton) installAppButton.hidden = false;
+});
+
+if (installAppButton) {
+  installAppButton.addEventListener("click", async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    try {
+      await deferredInstallPrompt.userChoice;
+    } finally {
+      deferredInstallPrompt = null;
+      installAppButton.hidden = true;
+    }
+  });
+}
+
+window.addEventListener("appinstalled", () => {
+  deferredInstallPrompt = null;
+  if (installAppButton) installAppButton.hidden = true;
+});
+
+function applyInitialHash() {
+  const hash = window.location.hash.replace(/^#/, "");
+  if (["dashboard", "path", "cards", "lessons"].includes(hash)) {
+    showView(hash);
+  }
+}
+
+window.addEventListener("hashchange", applyInitialHash);
+applyInitialHash();
+
+if ("serviceWorker" in navigator && (window.location.protocol === "https:" || window.location.protocol === "http:")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch((error) => {
+      console.warn("Le Service Worker n’a pas pu être enregistré.", error);
+    });
+  });
+}

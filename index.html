@@ -3,12 +3,18 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f6f7f3">
+    <meta name="theme-color" content="#829478">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Lingua">
     <meta
       name="description"
       content="Lingua — apprendre l’anglais, l’italien et l’espagnol avec 500 mots fréquents, répétition espacée, leçons interactives et prononciation audio."
     >
     <title>Lingua — apprendre à son rythme</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="stylesheet" href="styles.css">
     <script src="data/themes.js" defer></script>
     <script src="data/vocab-en.js" defer></script>
@@ -25,6 +31,9 @@
           <span>lingua<span class="brand-period">.</span></span>
         </a>
         <div class="topbar-controls">
+          <button class="button button-outline install-button" id="install-app-button" type="button" hidden>
+            <span aria-hidden="true">↓</span> Installer
+          </button>
           <label class="sr-only" for="language-select">Langue étudiée</label>
           <select id="language-select" class="language-select">
             <option value="en">🇬🇧 Anglais</option>
@@ -34,6 +43,9 @@
           <span class="avatar" aria-label="Profil">M</span>
         </div>
       </header>
+      <div class="offline-banner" id="offline-banner" role="status" aria-live="polite" hidden>
+        Mode hors-ligne actif — tes flashcards, tes leçons et ta progression restent disponibles.
+      </div>
 
       <div class="layout">
         <aside class="sidebar" aria-label="Navigation principale">

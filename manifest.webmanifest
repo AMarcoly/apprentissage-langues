@@ -1,0 +1,59 @@
+{
+  "name": "Lingua — Apprendre à son rythme",
+  "short_name": "Lingua",
+  "description": "Apprends l’anglais, l’italien et l’espagnol avec 500 mots fréquents, répétition espacée, leçons interactives et audio — même hors-ligne.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f6f7f3",
+  "theme_color": "#829478",
+  "lang": "fr",
+  "categories": ["education", "books"],
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Flashcards",
+      "short_name": "Flashcards",
+      "description": "Lancer une session de révision espacée",
+      "url": "./index.html#cards"
+    },
+    {
+      "name": "Leçons",
+      "short_name": "Leçons",
+      "description": "Ouvrir les leçons interactives",
+      "url": "./index.html#lessons"
+    },
+    {
+      "name": "Mon parcours",
+      "short_name": "Parcours",
+      "description": "Suivre mon parcours d’apprentissage",
+      "url": "./index.html#path"
+    }
+  ]
+}

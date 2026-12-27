@@ -62,7 +62,19 @@ button:focus-visible, select:focus-visible, a:focus-visible {
   font-size: 17px;
 }
 .brand-period { color: var(--accent); }
-.topbar-controls { display: flex; align-items: center; gap: 18px; }
+.topbar-controls { display: flex; align-items: center; gap: 12px; }
+.install-button { min-height: 36px; padding: 0 12px; border-radius: 10px; font-size: 11px; }
+.install-button[hidden] { display: none; }
+.offline-banner {
+  padding: 9px 5.2%;
+  background: #eff3ec;
+  border-bottom: 1px solid #dde6d8;
+  color: #465b3f;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+}
+.offline-banner[hidden] { display: none; }
 .language-select, .goal-control select, .control-field select {
   border: 1px solid var(--line);
   border-radius: 10px;
