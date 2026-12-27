@@ -1,0 +1,14 @@
+# OS & editor files
+.DS_Store
+Thumbs.db
+*:Zone.Identifier
+*.swp
+*.swo
+*~
+
+# Personal backup exports
+lingua-sauvegarde*.json
+
+# Temporary files
+__pycache__/
+*.pyc

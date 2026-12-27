@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f7f3">
+    <meta
+      name="description"
+      content="Un prototype pour apprendre l’anglais, l’italien et l’espagnol avec des flashcards, des leçons et de l’audio."
+    >
+    <title>Lingua — apprendre à son rythme</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Lingua, accueil" data-nav="dashboard">
+          <span class="brand-mark" aria-hidden="true">L</span>
+          <span>lingua<span class="brand-period">.</span></span>
+        </a>
+        <div class="topbar-controls">
+          <label class="sr-only" for="language-select">Langue étudiée</label>
+          <select id="language-select" class="language-select">
+            <option value="en">🇬🇧 Anglais</option>
+            <option value="it">🇮🇹 Italien</option>
+            <option value="es">🇪🇸 Espagnol</option>
+          </select>
+          <span class="avatar" aria-label="Profil">M</span>
+        </div>
+      </header>
+
+      <div class="layout">
+        <aside class="sidebar" aria-label="Navigation principale">
+          <p class="nav-label">APPRENTISSAGE</p>
+          <nav class="main-nav">
+            <button class="nav-item active" type="button" data-nav="dashboard">
+              <span aria-hidden="true">⌂</span> Tableau de bord
+            </button>
+            <button class="nav-item" type="button" data-nav="path">
+              <span aria-hidden="true">↗</span> Mon parcours
+            </button>
+            <button class="nav-item" type="button" data-nav="cards">
+              <span aria-hidden="true">▤</span> Flashcards
+            </button>
+            <button class="nav-item" type="button" data-nav="lessons">
+              <span aria-hidden="true">▧</span> Leçons
+            </button>
+          </nav>
+          <div class="sidebar-note">
+            <span class="note-icon" aria-hidden="true">✦</span>
+            <p><strong>Un peu chaque jour.</strong><br>La régularité fait la différence.</p>
+          </div>
+        </aside>
+
+        <main id="main-content">
+          <section class="view active" id="view-dashboard" aria-labelledby="welcome-title">
+            <div class="welcome-row">
+              <div>
+                <p class="eyebrow">TON ESPACE D’APPRENTISSAGE</p>
+                <h1 id="welcome-title">Bonjour ! <span aria-hidden="true">☀️</span></h1>
+                <p class="muted">Prêt à faire un petit pas aujourd’hui ?</p>
+              </div>
+              <label class="goal-control">
+                <span>Mon objectif</span>
+                <select id="goal-select">
+                  <option value="daily">Parler au quotidien</option>
+                  <option value="travel">Voyager</option>
+                  <option value="work">Travailler dans cette langue</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="hero-card">
+              <div class="hero-copy">
+                <span class="pill" id="hero-language">ANGLAIS · DÉBUTANT</span>
+                <h2>Chaque mot te rapproche<br>de la conversation.</h2>
+                <p>Révise quelques mots et construis tes premières phrases.</p>
+                <button class="button button-light" type="button" data-nav="cards">
+                  Continuer mon apprentissage <span aria-hidden="true">→</span>
+                </button>
+              </div>
+              <div class="hero-art" aria-hidden="true">
+                <span class="bubble bubble-one">hello!</span>
+                <span class="bubble bubble-two" id="hero-greeting">Ciao!</span>
+                <span class="art-sparkle">✳</span>
+                <span class="art-circle"></span>
+              </div>
+            </div>
+
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">CETTE SEMAINE</p>
+                <h2>Ta progression</h2>
+              </div>
+              <span class="subtle-tag">À ton rythme</span>
+            </div>
+            <div class="stats-grid">
+              <article class="stat-card">
+                <span class="stat-icon peach" aria-hidden="true">▤</span>
+                <p class="stat-label">Mots appris</p>
+                <p class="stat-value"><span id="words-learned">0</span><span class="stat-unit"> mots</span></p>
+                <p class="stat-hint">Continue, tu progresses !</p>
+              </article>
+              <article class="stat-card">
+                <span class="stat-icon mint" aria-hidden="true">◷</span>
+                <p class="stat-label">Série actuelle</p>
+                <p class="stat-value">1<span class="stat-unit"> jour</span></p>
+                <p class="stat-hint">Un bon début</p>
+              </article>
+              <article class="stat-card">
+                <span class="stat-icon lavender" aria-hidden="true">✦</span>
+                <p class="stat-label">Leçons terminées</p>
+                <p class="stat-value"><span id="lessons-completed">0</span><span class="stat-unit"> leçon</span></p>
+                <p class="stat-hint">La première t’attend</p>
+              </article>
+            </div>
+
+            <section class="backup-card" aria-labelledby="backup-title">
+              <div>
+                <p class="eyebrow">TES DONNÉES</p>
+                <h2 id="backup-title">Sauvegarde de ta progression</h2>
+                <p id="storage-status" aria-live="polite">Sauvegarde automatique dans ce navigateur.</p>
+              </div>
+              <div class="backup-actions">
+                <button class="button button-outline" id="export-backup" type="button">Exporter une copie</button>
+                <label class="button button-outline import-button" for="import-backup">Restaurer une copie</label>
+                <input class="sr-only" id="import-backup" type="file" accept="application/json,.json">
+              </div>
+            </section>
+
+            <div class="section-heading next-heading">
+              <div>
+                <p class="eyebrow">POUR TOI</p>
+                <h2>Ta prochaine étape</h2>
+              </div>
+            </div>
+            <article class="next-card">
+              <span class="lesson-icon" aria-hidden="true">✎</span>
+              <div class="next-copy">
+                <p class="card-kicker">LEÇON 01 · 5 MIN</p>
+                <h3>Dire bonjour et se présenter</h3>
+                <p>Les premiers mots pour démarrer une conversation.</p>
+              </div>
+              <button class="button button-dark" type="button" data-nav="path">Voir mon parcours <span aria-hidden="true">→</span></button>
+            </article>
+          </section>
+
+          <section class="view" id="view-path" aria-labelledby="path-title" hidden>
+            <div class="page-heading">
+              <p class="eyebrow">UN PARCOURS QUI S’ADAPTE À TOI</p>
+              <h1 id="path-title">Ton chemin vers la conversation</h1>
+              <p class="muted">Avance étape par étape. Tes réponses orientent la suite, sans note ni échec.</p>
+            </div>
+
+            <div class="path-overview">
+              <article class="path-step completed">
+                <span class="path-number">01</span>
+                <div><h2>Choisir sa langue et son objectif</h2><p id="path-goal">Anglais · Parler au quotidien</p></div>
+                <span class="step-state">CHOISI</span>
+              </article>
+              <article class="path-step">
+                <span class="path-number">02</span>
+                <div><h2>Découvrir les sons et l’écriture</h2><p>Écoute, prononciation et alphabet de la langue.</p></div>
+                <span class="step-state">À FAIRE</span>
+              </article>
+              <article class="path-step">
+                <span class="path-number">03</span>
+                <div><h2>Apprendre les 500 mots les plus fréquents</h2><p><span id="path-word-count">0</span> mots marqués comme appris sur 500.</p><p class="path-note">Le paquet de 10 cartes affiché est une démonstration ; le catalogue complet reste à intégrer.</p></div>
+                <button class="button button-outline path-action" type="button" data-nav="cards">Réviser <span aria-hidden="true">→</span></button>
+              </article>
+              <article class="path-step">
+                <span class="path-number">04</span>
+                <div><h2>Construire des phrases de base</h2><p>Assembler le vocabulaire pour parler de soi et de son quotidien.</p></div>
+                <span class="step-state">À FAIRE</span>
+              </article>
+            </div>
+
+            <div class="checkpoint-card">
+              <p class="eyebrow">POINT D’ÉTAPE 1</p>
+              <h2>Peux-tu décrire ta journée dans cette langue ?</h2>
+              <p>Choisis la réponse qui te ressemble ; tu pourras la modifier plus tard.</p>
+              <div class="choice-row">
+                <button class="button button-outline checkpoint-choice" type="button" data-checkpoint="describe-day" data-answer="no">Pas encore</button>
+                <button class="button button-dark checkpoint-choice" type="button" data-checkpoint="describe-day" data-answer="yes">Oui, assez bien</button>
+              </div>
+              <p class="checkpoint-result" id="describe-day-result" aria-live="polite"></p>
+            </div>
+
+            <div class="checkpoint-card">
+              <p class="eyebrow">POINT D’ÉTAPE 2</p>
+              <h2>Comprends-tu les conversations simples ?</h2>
+              <p>La suite propose soit davantage d’écoute guidée, soit des échanges plus spontanés.</p>
+              <div class="choice-row">
+                <button class="button button-outline checkpoint-choice" type="button" data-checkpoint="simple-conversations" data-answer="no">J’ai besoin de contenus plus variés</button>
+                <button class="button button-dark checkpoint-choice" type="button" data-checkpoint="simple-conversations" data-answer="yes">Oui, je comprends l’essentiel</button>
+              </div>
+              <p class="checkpoint-result" id="simple-conversations-result" aria-live="polite"></p>
+            </div>
+
+            <div class="checkpoint-card">
+              <p class="eyebrow">POINT D’ÉTAPE 3</p>
+              <h2>Peux-tu exprimer tes idées ?</h2>
+              <p>Identifie les expressions qui te manquent avant de choisir une spécialisation.</p>
+              <div class="choice-row">
+                <button class="button button-outline checkpoint-choice" type="button" data-checkpoint="express-thoughts" data-answer="no">Je cherche encore mes mots</button>
+                <button class="button button-dark checkpoint-choice" type="button" data-checkpoint="express-thoughts" data-answer="yes">Oui, je peux m’exprimer</button>
+              </div>
+              <p class="checkpoint-result" id="express-thoughts-result" aria-live="polite"></p>
+            </div>
+
+            <div class="path-next">
+              <span class="lesson-icon" aria-hidden="true">✦</span>
+              <div><p class="card-kicker">TA PROCHAINE ACTION</p><p id="next-action">Commence par les sons, puis entraîne-toi à construire des phrases simples.</p></div>
+              <button class="button button-dark" type="button" data-nav="lessons">Voir les leçons <span aria-hidden="true">→</span></button>
+            </div>
+          </section>
+
+          <section class="view" id="view-cards" aria-labelledby="cards-title" hidden>
+            <div class="page-heading">
+              <p class="eyebrow">APPRENDS EN RÉVISANT</p>
+              <h1 id="cards-title">Tes flashcards</h1>
+              <p class="muted">Lis le mot en français, puis essaie de retrouver sa traduction.</p>
+            </div>
+            <div class="study-wrap">
+              <div class="study-meta">
+                <span id="deck-label">VOCABULAIRE ESSENTIEL</span>
+                <span id="card-counter">1 / 10</span>
+              </div>
+              <div class="study-progress" aria-hidden="true"><span id="study-progress-fill"></span></div>
+              <article class="flashcard" id="flashcard">
+                <span class="card-language" id="card-language">ANGLAIS</span>
+                <p class="card-prompt" id="card-prompt">Bonjour</p>
+                <div class="card-answer" id="card-answer" hidden>
+                  <div class="answer-divider"></div>
+                  <p class="answer-word" id="answer-word">Hello</p>
+                  <p class="answer-example" id="answer-example">Hello, how are you?</p>
+                </div>
+                <button class="audio-button" id="audio-button" type="button" hidden>
+                  <span aria-hidden="true">🔊</span> Écouter la prononciation
+                </button>
+              </article>
+              <p class="audio-status" id="audio-status" aria-live="polite"></p>
+              <div class="study-actions" id="reveal-actions">
+                <button class="button button-dark button-wide" id="reveal-button" type="button">Voir la réponse</button>
+              </div>
+              <div class="study-actions rating-actions" id="rating-actions" hidden>
+                <button class="button button-outline" id="again-button" type="button">À revoir</button>
+                <button class="button button-dark" id="known-button" type="button">Je savais !</button>
+              </div>
+              <div class="study-actions" id="restart-actions" hidden>
+                <button class="button button-dark button-wide" id="restart-button" type="button">Recommencer la série</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="view" id="view-lessons" aria-labelledby="lessons-title" hidden>
+            <div class="page-heading">
+              <p class="eyebrow">COMPRENDRE, PUIS PRATIQUER</p>
+              <h1 id="lessons-title">Tes leçons</h1>
+              <p class="muted">Des étapes courtes pour prendre confiance, une notion à la fois.</p>
+            </div>
+            <div class="lesson-list">
+              <article class="lesson-card">
+                <div class="lesson-number">01</div>
+                <div class="lesson-details">
+                  <p class="card-kicker">LES PREMIERS MOTS · 5 MIN</p>
+                  <h2>Dire bonjour et se présenter</h2>
+                  <p>Saluer quelqu’un et dire ton prénom.</p>
+                  <div class="lesson-tags"><span>Vocabulaire</span><span>Audio</span></div>
+                </div>
+                <button class="button button-dark lesson-start" type="button" data-nav="cards">Commencer <span aria-hidden="true">→</span></button>
+              </article>
+              <article class="lesson-card">
+                <div class="lesson-number">02</div>
+                <div class="lesson-details">
+                  <p class="card-kicker">FAIRE UNE PHRASE · 7 MIN</p>
+                  <h2>Parler de soi simplement</h2>
+                  <p>Assembler quelques mots pour se présenter.</p>
+                  <div class="lesson-tags"><span>Construction de phrases</span></div>
+                </div>
+                <button class="button button-outline lesson-start" type="button" data-nav="cards">Voir les cartes <span aria-hidden="true">→</span></button>
+              </article>
+              <article class="lesson-card">
+                <div class="lesson-number">03</div>
+                <div class="lesson-details">
+                  <p class="card-kicker">ÉCOUTER ET COMPRENDRE · 6 MIN</p>
+                  <h2>Une petite conversation</h2>
+                  <p>Reconnaître les expressions les plus courantes.</p>
+                  <div class="lesson-tags"><span>Compréhension</span><span>Audio</span></div>
+                </div>
+                <button class="button button-outline lesson-start" type="button" data-nav="cards">Voir les cartes <span aria-hidden="true">→</span></button>
+              </article>
+            </div>
+            <p class="prototype-note">
+              Le parcours complet et le catalogue des 500 mots sont en cours de construction ; ces leçons sont encore des aperçus.
+            </p>
+          </section>
+        </main>
+      </div>
+      <footer class="footer">Un petit pas chaque jour <span aria-hidden="true">✦</span></footer>
+    </div>
+  </body>
+</html>
