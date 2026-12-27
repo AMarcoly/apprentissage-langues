@@ -1,10 +1,14 @@
-# Lingua — prototype d’apprentissage des langues
+# Lingua — apprendre à son rythme
 
-Prototype web autonome pour explorer l’apprentissage de l’anglais, de l’italien et de l’espagnol avec des flashcards, un parcours adaptatif et une prononciation audio.
+Application web d’apprentissage de l’anglais, de l’italien et de l’espagnol avec 500 mots fréquents par langue, répétition espacée, leçons interactives et prononciation audio.
 
-## Lancer le prototype
+## Feuille de route des versions
 
-Aucune installation ni compilation n’est nécessaire. Pour que la sauvegarde soit stable, lance la page via la même adresse locale à chaque fois plutôt qu’en ouvrant le fichier directement :
+- **v1.0.0 (web statique autonome)** : aucune installation ni compilation, 500 mots par langue en 10 thèmes, répétition espacée (SRS), 6 leçons interactives par langue, série quotidienne réelle, parcours dynamique et sauvegarde locale + export/import JSON.
+- **v2.0.0 (PWA installable hors-ligne)** : manifest web, icônes dédiées et Service Worker pour installer l’application et réviser sans connexion internet.
+- **v3 (à venir)** : comptes utilisateurs, synchronisation multi-appareils et suivi cloud.
+
+## Lancer l’application en local
 
 Depuis le dossier `apprentissage-langues`, lance :
 
@@ -12,23 +16,29 @@ Depuis le dossier `apprentissage-langues`, lance :
 python3 -m http.server 8000
 ```
 
-Puis ouvre <http://localhost:8000> dans le même navigateur et le même profil.
+Puis ouvre <http://localhost:8000> dans ton navigateur.
 
-## Fonctionnalités présentes
+## Fonctionnalités (v1)
 
-- Choix entre anglais, italien et espagnol.
-- Choix d’un objectif d’apprentissage.
-- Parcours inspiré du schéma, avec trois auto-évaluations et des recommandations selon les réponses.
-- Tableau de bord avec compte de mots appris et de leçons terminées.
-- Série de dix flashcards par langue, avec exemples.
-- Réponses « À revoir » et « Je savais ! ».
-- Prononciation via la synthèse vocale du navigateur, si elle est disponible.
-- Sauvegarde automatique dans le stockage local du navigateur : langue, objectif, réponses aux points d’étape, mots appris et position dans la série.
-- Export et restauration d’une copie JSON de la progression.
-- Interface responsive pour ordinateur et mobile.
+- **3 langues** : anglais, italien et espagnol, avec choix d’objectif (`Parler au quotidien`, `Voyager`, `Travailler dans cette langue`).
+- **Catalogue de 500 mots fréquents par langue** (1 500 cartes au total) répartis en 10 thèmes pédagogiques de 50 mots, chacun accompagné d’un exemple en contexte et de sa traduction française.
+- **Répétition espacée (SRS)** : boîtes Leitner (1, 3, 7, 14, 30 jours), sessions courtes configurables (10, 15 ou 20 cartes), filtre par thème et raccourcis clavier (`Espace`, `1`, `2`, `A`, `S`, `E`).
+- **6 leçons interactives par langue** (18 leçons) : découverte des sons, présentations, construction de phrases par assemblage de mots, dialogues audio avec traduction à la demande, situations de voyage et expression d’opinions.
+- **Audio enrichi** : prononciation du mot, lecture lente et lecture de la phrase d’exemple via la synthèse vocale du navigateur.
+- **Tableau de bord et parcours dynamiques** : vraie série quotidienne (streak), niveau évolutif, étapes du parcours validées automatiquement et recommandation adaptative « Ta prochaine étape ».
+- **Sauvegarde locale et portabilité** : enregistrement automatique dans `localStorage` + export/import JSON rétrocompatible avec les sauvegardes v1 (`lingua-sauvegarde.json`).
 
-## État du contenu
+## Structure du projet
 
-Les 10 flashcards par langue sont encore des exemples. Le catalogue des 500 mots par langue et les leçons complètes ne sont pas encore intégrés. Le parcours affiche clairement cette limite. La source de fréquence envisagée est [FrequencyWords](https://github.com/hermitdave/FrequencyWords), basée sur OpenSubtitles 2018 ; les listes devront être filtrées pour un usage pédagogique et redistribuées avec l’attribution et la licence CC BY-SA 4.0 indiquées par le projet.
-
-Le contenu audio dépend de la synthèse vocale installée dans le navigateur. La sauvegarde reste propre à ce navigateur et à cet appareil ; l’export JSON permet de conserver une copie, mais il n’y a pas encore de compte ni de synchronisation automatique entre appareils.
+```text
+apprentissage-langues/
+├── index.html
+├── styles.css
+├── app.js
+└── data/
+    ├── themes.js
+    ├── vocab-en.js
+    ├── vocab-it.js
+    ├── vocab-es.js
+    └── lessons.js
+```
