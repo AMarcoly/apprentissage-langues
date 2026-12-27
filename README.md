@@ -30,3 +30,10 @@ python3 -m http.server 8000
 2. Ouvre **SQL Editor → New query**, colle le contenu de [`supabase/schema.sql`](supabase/schema.sql) et clique sur **Run** (crée la table `user_progress` protégée par Row Level Security).
 3. Dans **Project Settings → API**, copie ton **Project URL** et ta **anon public key**, puis colle-les dans **Lingua → ⚙ Réglages → Compte & Synchronisation Cloud**.
 4. Crée ton compte (ou connecte-toi) : ta progression locale est fusionnée automatiquement avec le cloud et synchronisée sur tous tes appareils, y compris après un usage hors-ligne.
+
+### Activer « Se connecter avec Google » (OAuth PKCE)
+
+1. Dans [Google Cloud Console](https://console.cloud.google.com/apis/credentials), crée un **OAuth 2.0 Client ID (Application Web)** et ajoute cette URI de redirection autorisée :
+   `https://dtrgovjtputfmpiulfju.supabase.co/auth/v1/callback`
+2. Dans **Supabase Dashboard (`lingua`) → Authentication → Providers → Google**, active **Google** et colle le **Client ID** et le **Client Secret**.
+3. Dans **Authentication → URL Configuration → Redirect URLs**, ajoute `http://localhost:8000/**` (et ton domaine de production quand tu hébergeras l’app).

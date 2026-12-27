@@ -96,6 +96,22 @@ button:focus-visible, select:focus-visible, a:focus-visible {
 }
 .cloud-signed-panel[hidden], .cloud-auth-form[hidden] { display: none; }
 .cloud-account-line { margin: 0 0 4px; font-size: 13px; }
+.oauth-row { margin-top: 14px; }
+.google-button { width: 100%; max-width: 320px; gap: 10px; font-size: 13px; }
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0 10px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.auth-divider::before, .auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
 .offline-banner {
   padding: 9px 5.2%;
   background: #eff3ec;

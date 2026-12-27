@@ -5,6 +5,22 @@ import { catalogInfo } from "../data.js";
 const CONFIG_KEY = "lingua-cloud-config-v1";
 const SESSION_KEY = "lingua-cloud-session-v1";
 const META_KEY = "lingua-cloud-meta-v1";
+const PKCE_KEY = "lingua-pkce-verifier-v1";
+
+function base64UrlEncode(bytes) {
+  let binary = "";
+  for (const b of bytes) binary += String.fromCharCode(b);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+async function createPkcePair() {
+  const bytes = new Uint8Array(48);
+  window.crypto.getRandomValues(bytes);
+  const verifier = base64UrlEncode(bytes);
+  if (!window.crypto?.subtle) return { verifier: null, challenge: null };
+  const digest = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
+  return { verifier, challenge: base64UrlEncode(new Uint8Array(digest)) };
+}
 
 const statusListeners = new Set();
 let syncState = "idle"; // "idle" | "syncing" | "synced" | "offline" | "error"
@@ -163,6 +179,94 @@ export async function signIn(email, password) {
   const session = toSession(data);
   saveSession(session);
   return session;
+}
+
+export async function signInWithGoogle() {
+  const cfg = loadCloudConfig();
+  if (!isCloudConfigured(cfg)) throw new Error("Configure d’abord l’URL et la clé publique Supabase.");
+  const redirectTo = `${window.location.origin}${window.location.pathname}`;
+  const params = new URLSearchParams({
+    provider: "google",
+    redirect_to: redirectTo
+  });
+  const { verifier, challenge } = await createPkcePair();
+  if (verifier && challenge) {
+    try { window.sessionStorage.setItem(PKCE_KEY, verifier); } catch { /* ignore */ }
+    params.set("code_challenge", challenge);
+    params.set("code_challenge_method", "s256");
+  }
+  window.location.assign(`${cfg.url}/auth/v1/authorize?${params.toString()}`);
+}
+
+export async function handleAuthCallback() {
+  const cfg = loadCloudConfig();
+  if (!isCloudConfigured(cfg)) return null;
+
+  const query = new URLSearchParams(window.location.search);
+  const hashRaw = window.location.hash.replace(/^#/, "");
+  const hashParams = hashRaw.includes("=") ? new URLSearchParams(hashRaw) : new URLSearchParams();
+
+  const errDesc = query.get("error_description") || hashParams.get("error_description")
+    || query.get("error") || hashParams.get("error");
+  if (errDesc) {
+    window.history.replaceState({}, "", `${window.location.pathname}#settings`);
+    lastError = errDesc;
+    syncState = "error";
+    emitStatus();
+    return { ok: false, error: errDesc };
+  }
+
+  // PKCE flow (?code=...)
+  const code = query.get("code");
+  if (code) {
+    let verifier = "";
+    try {
+      verifier = window.sessionStorage.getItem(PKCE_KEY) || "";
+      window.sessionStorage.removeItem(PKCE_KEY);
+    } catch { /* ignore */ }
+    window.history.replaceState({}, "", `${window.location.pathname}#settings`);
+    const res = await fetch(`${cfg.url}/auth/v1/token?grant_type=pkce`, {
+      method: "POST",
+      headers: headersFor(cfg),
+      body: JSON.stringify({ auth_code: code, code_verifier: verifier })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.access_token || !data.user?.id) {
+      const msg = extractError(data, "Connexion Google interrompue.");
+      lastError = msg;
+      syncState = "error";
+      emitStatus();
+      return { ok: false, error: msg };
+    }
+    const session = toSession(data);
+    saveSession(session);
+    return { ok: true, session };
+  }
+
+  // Implicit fallback (#access_token=...)
+  const accessToken = hashParams.get("access_token");
+  if (accessToken) {
+    const refreshToken = hashParams.get("refresh_token") || "";
+    const expiresIn = Number(hashParams.get("expires_in")) || 3600;
+    window.history.replaceState({}, "", `${window.location.pathname}#settings`);
+    const userRes = await fetch(`${cfg.url}/auth/v1/user`, {
+      method: "GET",
+      headers: headersFor(cfg, accessToken)
+    });
+    const user = await userRes.json().catch(() => ({}));
+    if (!userRes.ok || !user.id) {
+      const msg = extractError(user, "Impossible de récupérer le profil Google.");
+      lastError = msg;
+      syncState = "error";
+      emitStatus();
+      return { ok: false, error: msg };
+    }
+    const session = toSession({ access_token: accessToken, refresh_token: refreshToken, expires_in: expiresIn, user });
+    saveSession(session);
+    return { ok: true, session };
+  }
+
+  return null;
 }
 
 export async function signOut() {

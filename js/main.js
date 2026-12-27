@@ -1,7 +1,7 @@
 import { $ } from "./ui/dom.js";
 import { applyTheme, nextThemeMode } from "./ui/theme.js";
 import { loadProgress, getProgress, commit, subscribe, triggerCloudSync } from "./services/storage.js";
-import { onCloudStatus, getCloudStatus } from "./services/supabase.js";
+import { onCloudStatus, getCloudStatus, handleAuthCallback } from "./services/supabase.js";
 import { initPwa } from "./services/pwa.js";
 import { registerView, initRouter } from "./router.js";
 import { initDashboard, renderDashboard } from "./views/dashboard.js";
@@ -113,9 +113,17 @@ window.addEventListener("online", () => {
   renderCloudPill();
   triggerCloudSync().catch(() => {});
 });
-if (getCloudStatus().signedIn && navigator.onLine !== false) {
-  triggerCloudSync().catch(() => {});
-}
 startSession();
 initRouter();
 initPwa();
+
+(async () => {
+  const oauth = await handleAuthCallback().catch((err) => ({ ok: false, error: err.message }));
+  if (oauth?.ok) {
+    await triggerCloudSync().catch(() => {});
+    startSession();
+    renderAll();
+  } else if (getCloudStatus().signedIn && navigator.onLine !== false) {
+    triggerCloudSync().catch(() => {});
+  }
+})();

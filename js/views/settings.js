@@ -15,6 +15,7 @@ import {
   saveCloudConfig,
   getCloudStatus,
   signIn,
+  signInWithGoogle,
   signUp,
   signOut
 } from "../services/supabase.js";
@@ -130,6 +131,7 @@ export function initSettings() {
     cloudPassword: $("#cloud-password"),
     cloudSignInBtn: $("#cloud-signin-button"),
     cloudSignUpBtn: $("#cloud-signup-button"),
+    cloudGoogleBtn: $("#cloud-google-button"),
     cloudSignedPanel: $("#cloud-signed-panel"),
     cloudUserEmail: $("#cloud-user-email"),
     cloudLastSync: $("#cloud-last-sync"),
@@ -281,6 +283,17 @@ export function initSettings() {
     runAuth("signin");
   });
   els.cloudSignUpBtn?.addEventListener("click", () => runAuth("signup"));
+
+  els.cloudGoogleBtn?.addEventListener("click", async () => {
+    els.cloudGoogleBtn.disabled = true;
+    els.cloudStatus.textContent = "Redirection vers Google…";
+    try {
+      await signInWithGoogle();
+    } catch (error) {
+      els.cloudStatus.textContent = `✕ ${error.message}`;
+      els.cloudGoogleBtn.disabled = false;
+    }
+  });
 
   els.cloudSyncNowBtn?.addEventListener("click", async () => {
     els.cloudSyncNowBtn.disabled = true;
