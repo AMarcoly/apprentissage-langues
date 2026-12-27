@@ -1,4 +1,8 @@
-const CACHE_NAME = "lingua-cache-v3.1.0";
+const CACHE_NAME = "lingua-cache-v3.1.1";
+const ALLOWED_FONT_ORIGINS = new Set([
+  "https://fonts.googleapis.com",
+  "https://fonts.gstatic.com"
+]);
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -73,9 +77,14 @@ self.addEventListener("message", (event) => {
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
+  // Never cache authenticated requests (Supabase Auth/REST, AI APIs, etc.)
+  if (request.headers.has("authorization") || request.headers.has("apikey") || request.headers.has("x-goog-api-key")) {
+    return;
+  }
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) {
+    if (!ALLOWED_FONT_ORIGINS.has(url.origin)) return;
     event.respondWith(
       caches.open(CACHE_NAME).then((cache) =>
         fetch(request)

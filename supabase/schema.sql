@@ -26,9 +26,15 @@ create trigger trg_user_progress_updated_at
   for each row
   execute function public.set_user_progress_updated_at();
 
--- Accès Data API pour les utilisateurs connectés uniquement
-revoke all on public.user_progress from anon;
+-- Accès Data API pour les utilisateurs connectés uniquement (principe du moindre privilège)
+revoke all on public.user_progress from public, anon, authenticated;
 grant select, insert, update, delete on public.user_progress to authenticated;
+
+-- Limite de taille et validation de forme sur le JSONB stocké (512 Ko max)
+alter table public.user_progress drop constraint if exists chk_user_progress_payload;
+alter table public.user_progress
+  add constraint chk_user_progress_payload
+  check (jsonb_typeof(progress) = 'object' and pg_column_size(progress) <= 524288);
 
 -- Row Level Security : chaque utilisateur n'accède qu'à sa propre progression
 alter table public.user_progress enable row level security;

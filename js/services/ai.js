@@ -80,10 +80,20 @@ function activeModel(config) {
   return config.model || AI_PROVIDERS[config.provider].defaultModel;
 }
 
+function isSafeLocalOrHttpsUrl(raw) {
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol === "https:") return true;
+    return parsed.protocol === "http:" && (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1");
+  } catch {
+    return false;
+  }
+}
+
 async function callGemini(config, systemPrompt, messages, { temperature = 0.6, jsonMode = false } = {}) {
   if (!config.apiKey) throw new Error("Ajoute ta clé API gratuite Google Gemini dans Réglages.");
   const model = activeModel(config);
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(config.apiKey)}`;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   const contents = messages.map((m) => ({
     role: m.role === "assistant" ? "model" : "user",
     parts: [{ text: m.content }]
@@ -98,7 +108,10 @@ async function callGemini(config, systemPrompt, messages, { temperature = 0.6, j
   };
   const res = await fetch(url, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      "x-goog-api-key": config.apiKey
+    },
     body: JSON.stringify(body)
   });
   const data = await res.json().catch(() => ({}));
@@ -136,6 +149,9 @@ async function callGroq(config, systemPrompt, messages, { temperature = 0.6, jso
 }
 
 async function callOllama(config, systemPrompt, messages, { temperature = 0.6, jsonMode = false } = {}) {
+  if (!isSafeLocalOrHttpsUrl(config.ollamaUrl)) {
+    throw new Error("Adresse Ollama invalide : utilise http://localhost:11434 ou une URL HTTPS.");
+  }
   const model = activeModel(config);
   const url = `${config.ollamaUrl}/api/chat`;
   const body = {

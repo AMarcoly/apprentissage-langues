@@ -127,6 +127,9 @@ export function exportBackup() {
 }
 
 export async function importBackupFile(file) {
+  if (file.size > 2 * 1024 * 1024) {
+    throw new Error("Le fichier de sauvegarde dépasse la taille maximale autorisée (2 Mo).");
+  }
   let backup;
   try {
     backup = JSON.parse(await file.text());

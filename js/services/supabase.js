@@ -66,7 +66,15 @@ export function saveCloudConfig({ url, anonKey }) {
 }
 
 export function isCloudConfigured(cfg = loadCloudConfig()) {
-  return Boolean(cfg.url && cfg.anonKey && /^https?:\/\//.test(cfg.url));
+  if (!cfg.url || !cfg.anonKey) return false;
+  try {
+    const parsed = new URL(cfg.url);
+    const safeOrigin = parsed.protocol === "https:"
+      || (parsed.protocol === "http:" && (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1"));
+    return safeOrigin;
+  } catch {
+    return false;
+  }
 }
 
 export function loadSession() {
