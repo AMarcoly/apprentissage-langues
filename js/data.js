@@ -6,6 +6,11 @@ export const themes = Array.isArray(raw.themes) ? raw.themes : [];
 export const decks = raw.decks || {};
 export const lessonsByLang = raw.lessons || {};
 export const scenarios = Array.isArray(raw.scenarios) ? raw.scenarios : [];
+export const conjugationsByLang = raw.conjugations || {};
+
+export function conjugationsFor(lang) {
+  return conjugationsByLang[lang] || { pronouns: [], tenses: [], verbs: [] };
+}
 
 export const LANGUAGE_META = {
   en: { code: "en", upper: "ANGLAIS", label: "Anglais", speech: "en-GB", greeting: "Hello!" },

@@ -29,6 +29,7 @@
     <script src="data/lessons.js" defer></script>
     <script src="data/lessons-extra.js" defer></script>
     <script src="data/scenarios.js" defer></script>
+    <script src="data/conjugation.js" defer></script>
     <script type="module" src="js/main.js"></script>
   </head>
   <body>
@@ -91,6 +92,11 @@
               <span class="nav-label-desktop">Conversation IA</span>
               <span class="nav-label-mobile">IA</span>
             </button>
+            <button class="nav-item nav-secondary" type="button" data-nav="practice">
+              <span class="nav-icon" aria-hidden="true">⚡</span>
+              <span class="nav-label-desktop">Atelier pratique</span>
+              <span class="nav-label-mobile">Pratique</span>
+            </button>
             <button class="nav-item nav-secondary" type="button" data-nav="lexicon">
               <span class="nav-icon" aria-hidden="true">☰</span>
               <span class="nav-label-desktop">Lexique</span>
@@ -122,6 +128,9 @@
           <div class="mobile-sheet-handle" aria-hidden="true"></div>
           <p class="eyebrow" style="margin-bottom: 10px;">PLUS D’OUTILS</p>
           <div class="mobile-sheet-grid">
+            <button class="sheet-item" type="button" data-nav="practice">
+              <span aria-hidden="true">⚡</span><span>Atelier pratique</span>
+            </button>
             <button class="sheet-item" type="button" data-nav="path">
               <span aria-hidden="true">↗</span><span>Mon parcours</span>
             </button>
@@ -402,8 +411,26 @@
                 </select>
               </label>
               <div class="srs-pill" id="srs-status-pill">0 à réviser aujourd’hui</div>
+              <button class="button button-outline passive-toggle-btn" id="passive-mode-button" type="button">🎧 Écoute passive</button>
             </div>
             <p class="difficulty-hint" id="cards-difficulty-hint"></p>
+
+            <div class="passive-player" id="passive-player" role="region" aria-label="Lecteur d’écoute passive" hidden>
+              <div class="passive-player-info">
+                <span class="card-kicker" id="passive-player-meta">Écoute passive</span>
+                <strong id="passive-player-title">…</strong>
+              </div>
+              <div class="passive-player-controls">
+                <button class="audio-button" id="passive-prev" type="button" aria-label="Carte précédente">⏮</button>
+                <button class="button button-dark" id="passive-play-pause" type="button">⏸ Pause</button>
+                <button class="audio-button" id="passive-next" type="button" aria-label="Carte suivante">⏭</button>
+                <label class="passive-example-check">
+                  <input type="checkbox" id="passive-include-example" checked>
+                  <span>Exemple</span>
+                </label>
+                <button class="icon-toggle" id="passive-stop" type="button" aria-label="Fermer l’écoute passive">✕</button>
+              </div>
+            </div>
 
             <div class="study-wrap">
               <div class="study-meta">
@@ -453,6 +480,7 @@
                     <span aria-hidden="true">🎙️</span> Répéter
                   </button>
                 </div>
+                <div class="pronunciation-box" id="pronunciation-feedback" aria-live="polite" hidden></div>
               </article>
               <p class="audio-status" id="audio-status" aria-live="polite"></p>
               <div class="study-actions" id="reveal-actions">
@@ -560,9 +588,22 @@
                   <strong id="chat-room-title">Conversation</strong>
                   <span class="muted" id="chat-room-meta">Anglais</span>
                 </div>
-                <button class="button button-dark" id="chat-finish-button" type="button">
-                  Terminer &amp; fiche bilan ✓
-                </button>
+                <div class="chat-room-actions">
+                  <button class="button button-outline handsfree-btn" id="chat-handsfree-button" type="button" aria-pressed="false">
+                    🎧 Mains-libres
+                  </button>
+                  <button class="button button-dark" id="chat-finish-button" type="button">
+                    Terminer &amp; fiche bilan ✓
+                  </button>
+                </div>
+              </div>
+
+              <div class="chat-voice-banner" id="chat-voice-banner" role="status" aria-live="polite" hidden>
+                <span id="chat-voice-banner-text">🔊 Mode mains-libres actif</span>
+                <div class="chat-voice-banner-actions">
+                  <button class="button button-dark" id="chat-voice-resume-button" type="button" hidden>🎙️ Parler</button>
+                  <button class="button button-outline" id="chat-voice-stop-button" type="button">Arrêter</button>
+                </div>
               </div>
 
               <div class="chat-messages" id="chat-messages" aria-live="polite"></div>
@@ -587,6 +628,29 @@
               </div>
               <article class="lesson-stage" id="chat-summary-content"></article>
             </div>
+          </section>
+
+          <section class="view" id="view-practice" aria-labelledby="practice-title" hidden>
+            <div class="page-heading">
+              <p class="eyebrow">ENTRAÎNEMENT ACTIF</p>
+              <h1 id="practice-title">Atelier pratique</h1>
+              <p class="muted">Consolide tes réflexes en <strong id="practice-lang-label">Anglais</strong> : conjugaison, construction de phrases et association rapide.</p>
+            </div>
+
+            <div class="practice-tabs" role="tablist" aria-label="Modes d’exercices">
+              <button class="practice-tab active" type="button" role="tab" aria-selected="true" data-practice-tab="conjugation">
+                <span aria-hidden="true">✎</span> Conjugaison
+              </button>
+              <button class="practice-tab" type="button" role="tab" aria-selected="false" data-practice-tab="sentences">
+                <span aria-hidden="true">☰</span> Phrases (à trous &amp; ordre)
+              </button>
+              <button class="practice-tab" type="button" role="tab" aria-selected="false" data-practice-tab="match">
+                <span aria-hidden="true">⚡</span> Association rapide
+              </button>
+            </div>
+
+            <div id="practice-stage"></div>
+            <p class="audio-status" id="practice-audio-status" aria-live="polite"></p>
           </section>
 
           <section class="view" id="view-lexicon" aria-labelledby="lexicon-title" hidden>

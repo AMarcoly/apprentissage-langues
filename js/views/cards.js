@@ -15,6 +15,7 @@ import {
   nextDueDate
 } from "../core/srs.js";
 import { checkAnswer } from "../core/match.js";
+import { evaluatePronunciation } from "../core/pronunciation.js";
 import {
   dayLog,
   recordActivity,
@@ -25,7 +26,17 @@ import {
   EXERCISE_MODES
 } from "../core/progress.js";
 import { DIFFICULTY_MODES, resolveDifficulty, cardIdsForDifficulty } from "../core/difficulty.js";
-import { speak, speechRecSupported, listenOnce, stopListening } from "../services/speech.js";
+import {
+  speak,
+  speakAsync,
+  waitSpeechGap,
+  currentSpeechToken,
+  cancelSpeech,
+  speechSupported,
+  speechRecSupported,
+  listenOnce,
+  stopListening
+} from "../services/speech.js";
 import { activeView } from "../router.js";
 
 const els = {};
@@ -37,7 +48,16 @@ function emptySession(mode = "srs") {
 
 let session = emptySession();
 let exerciseResult = null; // { ok, exact, typo, userText, chosenIdx }
+let pronunciationResult = null; // { score, tier, heard, expected, words, verdict, tip }
 let isListening = false;
+let passiveState = {
+  active: false,
+  paused: false,
+  includeExample: true,
+  ids: [],
+  index: 0,
+  runId: 0
+};
 
 const currentLang = () => getProgress().language;
 const currentTheme = () => getProgress().activeTheme[currentLang()] || "all";
@@ -93,9 +113,11 @@ export function availability(themeId = currentTheme()) {
 }
 
 export function startSession({ reset = false, mode = "srs", extraNew = false } = {}) {
+  stopPassiveMode();
   stopListening();
   isListening = false;
   exerciseResult = null;
+  pronunciationResult = null;
   const p = getProgress();
   const lang = p.language;
   const today = todayIso();
@@ -137,6 +159,7 @@ function advance() {
   stopListening();
   isListening = false;
   exerciseResult = null;
+  pronunciationResult = null;
   session.index += 1;
   if (session.index >= session.queue.length && session.reviewQueue.length > 0) {
     session.queue = [...session.reviewQueue];
@@ -242,23 +265,154 @@ function triggerPronunciationCheck() {
     return;
   }
   isListening = true;
+  pronunciationResult = null;
+  renderPronunciationFeedback();
   els.speakButton.textContent = "⏹ Arrêter";
   listenOnce({
     lang: LANGUAGE_META[currentLang()].speech,
     onStatus: (msg) => { els.audioStatus.textContent = msg; },
     onResult: (alts) => {
-      const matched = alts.find((t) => checkAnswer(t, card.answer).ok);
-      if (matched) {
-        els.audioStatus.textContent = `Bien prononcé ! Entendu : « ${matched} »`;
-      } else {
-        els.audioStatus.textContent = `Entendu : « ${alts[0] || "…"} » — attendu : « ${card.answer} »`;
-      }
+      pronunciationResult = evaluatePronunciation(alts, card.answer);
+      els.audioStatus.textContent = `${pronunciationResult.verdict} (${pronunciationResult.score} %)`;
+      renderPronunciationFeedback();
     },
     onEnd: () => {
       isListening = false;
       if (els.speakButton) els.speakButton.textContent = "🎙️ Répéter";
     }
   });
+}
+
+function renderPronunciationFeedback() {
+  if (!els.pronunciationBox) return;
+  if (!pronunciationResult) {
+    els.pronunciationBox.hidden = true;
+    return;
+  }
+  const res = pronunciationResult;
+  els.pronunciationBox.hidden = false;
+  els.pronunciationBox.className = `pronunciation-box tier-${res.tier}`;
+  setContent(els.pronunciationBox,
+    h("div", { class: "pronunciation-head" },
+      h("span", { class: "pronunciation-score", text: `${res.score} %` }),
+      h("strong", { text: res.verdict })
+    ),
+    h("div", { class: "pronunciation-words" },
+      ...res.words.map((w) => h("span", { class: `pron-word ${w.status}`, text: w.word }))
+    ),
+    h("p", { class: "muted pronunciation-detail", text: `Entendu : « ${res.heard || "…"} »${res.tip ? ` · ${res.tip}` : ""}` })
+  );
+}
+
+export function stopPassiveMode() {
+  if (!passiveState.active) return;
+  passiveState.active = false;
+  passiveState.paused = false;
+  passiveState.runId += 1;
+  cancelSpeech();
+  renderPassiveBar();
+}
+
+function renderPassiveBar() {
+  if (!els.passiveBar) return;
+  const { active, paused, ids, index } = passiveState;
+  els.passiveBar.hidden = !active;
+  if (els.passiveToggleBtn) {
+    els.passiveToggleBtn.hidden = !speechSupported;
+    els.passiveToggleBtn.classList.toggle("active", active);
+    els.passiveToggleBtn.textContent = active ? "🎧 Écoute passive : ON" : "🎧 Écoute passive";
+  }
+  if (!active) return;
+  const p = getProgress();
+  const card = cardById(p.language, ids[index], p.customCards[p.language]);
+  if (els.passiveTitle) {
+    els.passiveTitle.textContent = card
+      ? `${card.prompt} → ${card.answer}`
+      : "Écoute passive";
+  }
+  if (els.passiveMeta) {
+    els.passiveMeta.textContent = `Carte ${index + 1} / ${ids.length}${paused ? " · En pause" : " · Lecture en cours…"}`;
+  }
+  if (els.passivePlayPauseBtn) {
+    els.passivePlayPauseBtn.textContent = paused ? "▶ Reprendre" : "⏸ Pause";
+  }
+  if (els.passiveExampleToggle) {
+    els.passiveExampleToggle.checked = passiveState.includeExample;
+  }
+}
+
+async function runPassiveLoop(runId) {
+  while (passiveState.active && !passiveState.paused && passiveState.runId === runId) {
+    const p = getProgress();
+    const lang = p.language;
+    const id = passiveState.ids[passiveState.index];
+    const card = cardById(lang, id, p.customCards[lang]);
+    if (!card) break;
+
+    renderPassiveBar();
+    const baseRate = (p.settings.speechRate || 1) * currentDifficulty().rateFactor;
+    const targetVoice = p.settings.voiceUri?.[lang] || "";
+
+    // 1. French prompt
+    const r1 = await speakAsync(card.prompt, { lang: "fr-FR", rate: 1 });
+    if (!r1.completed || !passiveState.active || passiveState.paused || passiveState.runId !== runId) return;
+    if (!(await waitSpeechGap(600, currentSpeechToken()))) return;
+    if (!passiveState.active || passiveState.paused || passiveState.runId !== runId) return;
+
+    // 2. Target answer
+    const r2 = await speakAsync(card.answer, {
+      lang: LANGUAGE_META[lang].speech,
+      rate: baseRate,
+      voiceUri: targetVoice
+    });
+    if (!r2.completed || !passiveState.active || passiveState.paused || passiveState.runId !== runId) return;
+
+    // 3. Optional example sentence
+    if (passiveState.includeExample && card.example) {
+      if (!(await waitSpeechGap(700, currentSpeechToken()))) return;
+      if (!passiveState.active || passiveState.paused || passiveState.runId !== runId) return;
+      const r3 = await speakAsync(card.example, {
+        lang: LANGUAGE_META[lang].speech,
+        rate: baseRate * 0.95,
+        voiceUri: targetVoice
+      });
+      if (!r3.completed || !passiveState.active || passiveState.paused || passiveState.runId !== runId) return;
+    }
+
+    if (!(await waitSpeechGap(1100, currentSpeechToken()))) return;
+    if (!passiveState.active || passiveState.paused || passiveState.runId !== runId) return;
+
+    passiveState.index = (passiveState.index + 1) % passiveState.ids.length;
+  }
+}
+
+function startPassiveMode() {
+  if (!speechSupported) return;
+  const p = getProgress();
+  const lang = p.language;
+  let ids = session.queue.length > 0 ? [...session.queue] : [];
+  if (ids.length === 0) {
+    const rawIds = cardIdsForTheme(lang, currentTheme(), p.customCards[lang]);
+    ids = cardIdsForDifficulty(rawIds, currentDifficulty()).slice(0, 20);
+  }
+  if (ids.length === 0) return;
+
+  passiveState.active = true;
+  passiveState.paused = false;
+  passiveState.ids = ids;
+  passiveState.index = Math.min(session.index, ids.length - 1);
+  passiveState.runId += 1;
+  renderPassiveBar();
+  runPassiveLoop(passiveState.runId);
+}
+
+function stepPassive(delta) {
+  if (!passiveState.active || passiveState.ids.length === 0) return;
+  cancelSpeech();
+  passiveState.index = (passiveState.index + delta + passiveState.ids.length) % passiveState.ids.length;
+  passiveState.runId += 1;
+  renderPassiveBar();
+  if (!passiveState.paused) runPassiveLoop(passiveState.runId);
 }
 
 function formatDueDate(date, today) {
@@ -488,6 +642,9 @@ export function renderCards() {
   }
   els.audioControls.hidden = !shown;
   els.speakButton.hidden = !(shown && speechRecSupported && p.settings.speechRecEnabled);
+  if (!shown) pronunciationResult = null;
+  renderPronunciationFeedback();
+  renderPassiveBar();
   els.revealActions.hidden = shown || exercise === "qcm";
   els.revealButton.textContent = (exercise === "typing" || exercise === "dictation")
     ? "Passer et voir la réponse"
@@ -563,6 +720,13 @@ export function initCards() {
     exampleFr: $("#answer-example-fr"),
     audioControls: $("#audio-controls"),
     speakButton: $("#audio-speak-button"),
+    pronunciationBox: $("#pronunciation-feedback"),
+    passiveToggleBtn: $("#passive-mode-button"),
+    passiveBar: $("#passive-player"),
+    passiveTitle: $("#passive-player-title"),
+    passiveMeta: $("#passive-player-meta"),
+    passivePlayPauseBtn: $("#passive-play-pause"),
+    passiveExampleToggle: $("#passive-include-example"),
     audioStatus: $("#audio-status"),
     revealActions: $("#reveal-actions"),
     revealButton: $("#reveal-button"),
@@ -634,6 +798,29 @@ export function initCards() {
   $("#audio-slow-button").addEventListener("click", () => sayCard("answer", 0.7));
   $("#audio-example-button").addEventListener("click", () => sayCard("example", 0.95));
   els.speakButton.addEventListener("click", triggerPronunciationCheck);
+
+  els.passiveToggleBtn?.addEventListener("click", () => {
+    if (passiveState.active) stopPassiveMode();
+    else startPassiveMode();
+  });
+  els.passivePlayPauseBtn?.addEventListener("click", () => {
+    if (!passiveState.active) return;
+    passiveState.paused = !passiveState.paused;
+    if (passiveState.paused) {
+      cancelSpeech();
+      renderPassiveBar();
+    } else {
+      passiveState.runId += 1;
+      renderPassiveBar();
+      runPassiveLoop(passiveState.runId);
+    }
+  });
+  $("#passive-prev")?.addEventListener("click", () => stepPassive(-1));
+  $("#passive-next")?.addEventListener("click", () => stepPassive(1));
+  $("#passive-stop")?.addEventListener("click", stopPassiveMode);
+  els.passiveExampleToggle?.addEventListener("change", () => {
+    passiveState.includeExample = els.passiveExampleToggle.checked;
+  });
 
   document.addEventListener("keydown", onKeyDown);
 }

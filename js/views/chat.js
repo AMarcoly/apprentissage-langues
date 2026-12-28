@@ -4,7 +4,15 @@ import { scenarios, LANGUAGE_META } from "../data.js";
 import { todayIso } from "../core/dates.js";
 import { computeLevel, recordActivity } from "../core/progress.js";
 import { DIFFICULTY_MODES, resolveDifficulty } from "../core/difficulty.js";
-import { speak, cancelSpeech, speechRecSupported, listenOnce, stopListening } from "../services/speech.js";
+import {
+  speak,
+  speakAsync,
+  cancelSpeech,
+  speechSupported,
+  speechRecSupported,
+  listenOnce,
+  stopListening
+} from "../services/speech.js";
 import {
   AI_PROVIDERS,
   loadAiConfig,
@@ -22,6 +30,8 @@ let messages = []; // { role: "assistant"|"user", content, translationFr?, tipFr
 let activeSummary = null;
 let busy = false;
 let listening = false;
+let handsFree = false;
+let voicePhase = ""; // "", "speaking", "listening", "thinking", "paused"
 let currentHints = [];
 
 const currentLang = () => getProgress().language;
@@ -43,12 +53,88 @@ export function closeChat() {
   cancelSpeech();
   stopListening();
   listening = false;
+  handsFree = false;
+  voicePhase = "";
   activeScenario = null;
   activeSummary = null;
   messages = [];
   currentHints = [];
   busy = false;
   renderChat();
+}
+
+function setHandsFree(enabled) {
+  handsFree = Boolean(enabled);
+  if (!handsFree) {
+    cancelSpeech();
+    stopListening();
+    listening = false;
+    voicePhase = "";
+    renderChatRoom();
+    return;
+  }
+  // Start by speaking the latest assistant message, then open mic.
+  const lastAssistant = [...messages].reverse().find((m) => m.role === "assistant");
+  if (lastAssistant) {
+    speakThenListen(lastAssistant.content);
+  } else {
+    beginHandsFreeListen();
+  }
+}
+
+async function speakThenListen(text) {
+  if (!handsFree || !activeScenario) return;
+  voicePhase = "speaking";
+  renderChatRoom();
+  const { completed } = await speakAsync(text, speechOpts(1));
+  if (!completed || !handsFree || !activeScenario) {
+    if (voicePhase === "speaking") {
+      voicePhase = handsFree ? "paused" : "";
+      renderChatRoom();
+    }
+    return;
+  }
+  if (speechRecSupported) {
+    window.setTimeout(() => {
+      if (handsFree && activeScenario && !busy) beginHandsFreeListen();
+    }, 320);
+  } else {
+    voicePhase = "paused";
+    if (els.audioStatus) {
+      els.audioStatus.textContent = "Lecture auto active (micro non supporté par ce navigateur — écris ta réponse).";
+    }
+    renderChatRoom();
+  }
+}
+
+function beginHandsFreeListen() {
+  if (!handsFree || !activeScenario || busy || !speechRecSupported) return;
+  listening = true;
+  voicePhase = "listening";
+  renderChatRoom();
+  let heardText = "";
+  listenOnce({
+    lang: LANGUAGE_META[currentLang()].speech,
+    onStatus: (msg) => { if (els.audioStatus) els.audioStatus.textContent = msg; },
+    onResult: (alts) => {
+      heardText = (alts[0] || "").trim();
+    },
+    onEnd: () => {
+      listening = false;
+      if (!handsFree || !activeScenario) {
+        voicePhase = "";
+        renderChatRoom();
+        return;
+      }
+      if (heardText) {
+        els.input.value = heardText;
+        handleSend();
+      } else {
+        voicePhase = "paused";
+        renderChatRoom();
+      }
+    }
+  });
 }
 
 function startScenario(scenario) {
@@ -110,9 +196,11 @@ async function handleSend() {
   els.input.value = "";
   currentHints = [];
   busy = true;
+  if (handsFree) voicePhase = "thinking";
   els.errorBox.hidden = true;
   renderChatRoom();
 
+  let replyText = "";
   try {
     const history = messages.map((m) => ({ role: m.role, content: m.content }));
     const res = await sendChatTurn({
@@ -123,6 +211,7 @@ async function handleSend() {
       scenario: activeScenario,
       history
     });
+    replyText = res.reply;
     messages.push({
       role: "assistant",
       content: res.reply,
@@ -134,10 +223,15 @@ async function handleSend() {
   } catch (error) {
     els.errorBox.hidden = false;
     els.errorBox.textContent = error.message || "Impossible de contacter l’IA pour le moment.";
+    if (handsFree) voicePhase = "paused";
   } finally {
     busy = false;
     renderChatRoom();
-    els.input?.focus();
+    if (handsFree && replyText && activeScenario) {
+      speakThenListen(replyText);
+    } else {
+      els.input?.focus();
+    }
   }
 }
 
@@ -285,6 +379,25 @@ function renderChatRoom() {
   els.sendBtn.disabled = busy;
   els.input.disabled = busy;
   els.micBtn.hidden = !(speechRecSupported && p.settings.speechRecEnabled);
+  if (els.handsFreeBtn) {
+    els.handsFreeBtn.hidden = !speechSupported;
+    els.handsFreeBtn.classList.toggle("active", handsFree);
+    els.handsFreeBtn.setAttribute("aria-pressed", String(handsFree));
+    els.handsFreeBtn.textContent = handsFree ? "🎧 Mains-libres : ON" : "🎧 Mains-libres";
+  }
+  if (els.voiceBanner) {
+    els.voiceBanner.hidden = !handsFree;
+    const labels = {
+      speaking: "🔊 Le tuteur parle… écoute puis réponds à voix haute.",
+      listening: "🎙️ À toi de parler… (envoi automatique dès que tu finis)",
+      thinking: "✦ Le tuteur prépare sa réponse…",
+      paused: speechRecSupported
+        ? "⏸ En pause — clique sur « Parler » pour reprendre l’échange vocal."
+        : "🔊 Lecture audio automatique active."
+    };
+    if (els.voiceBannerText) els.voiceBannerText.textContent = labels[voicePhase] || labels.paused;
+    if (els.voiceResumeBtn) els.voiceResumeBtn.hidden = !(speechRecSupported && voicePhase === "paused");
+  }
 
   const bubbles = messages.map((msg) => {
     if (msg.role === "user") {
@@ -511,11 +624,19 @@ export function initChat() {
     micBtn: $("#chat-mic-button"),
     hintBtn: $("#chat-hint-button"),
     finishBtn: $("#chat-finish-button"),
+    handsFreeBtn: $("#chat-handsfree-button"),
+    voiceBanner: $("#chat-voice-banner"),
+    voiceBannerText: $("#chat-voice-banner-text"),
+    voiceResumeBtn: $("#chat-voice-resume-button"),
+    voiceStopBtn: $("#chat-voice-stop-button"),
     summary: $("#chat-summary"),
     summaryContent: $("#chat-summary-content")
   });
 
   $("#chat-open-settings").addEventListener("click", () => showView("settings"));
+  els.handsFreeBtn?.addEventListener("click", () => setHandsFree(!handsFree));
+  els.voiceResumeBtn?.addEventListener("click", () => beginHandsFreeListen());
+  els.voiceStopBtn?.addEventListener("click", () => setHandsFree(false));
   els.difficultySelect?.addEventListener("change", () => {
     const mode = els.difficultySelect.value;
     if (!DIFFICULTY_MODES.includes(mode)) return;

@@ -1,7 +1,7 @@
 import { $ } from "./ui/dom.js";
 
-export const VIEWS = ["dashboard", "path", "cards", "lessons", "chat", "lexicon", "stats", "settings"];
-const MORE_VIEWS = new Set(["path", "lexicon", "stats", "settings"]);
+export const VIEWS = ["dashboard", "path", "cards", "lessons", "chat", "practice", "lexicon", "stats", "settings"];
+const MORE_VIEWS = new Set(["practice", "path", "lexicon", "stats", "settings"]);
 const hooks = new Map();
 let current = null;
 

@@ -6,9 +6,10 @@ import { initPwa } from "./services/pwa.js";
 import { registerView, initRouter } from "./router.js";
 import { initDashboard, renderDashboard } from "./views/dashboard.js";
 import { initPath, renderPath } from "./views/path.js";
-import { initCards, renderCards, startSession } from "./views/cards.js";
+import { initCards, renderCards, startSession, stopPassiveMode } from "./views/cards.js";
 import { initLessons, renderLessonList, closeLesson, isLessonOpen } from "./views/lessons.js";
 import { initChat, renderChat, closeChat, isChatOpen } from "./views/chat.js";
+import { initPractice, renderPractice, stopPractice } from "./views/practice.js";
 import { initLexicon, renderLexicon } from "./views/lexicon.js";
 import { initStats, renderStats } from "./views/stats.js";
 import { initSettings, renderSettings } from "./views/settings.js";
@@ -51,6 +52,7 @@ function renderAll() {
   renderCards();
   renderLessonList();
   renderChat();
+  renderPractice();
   renderLexicon();
   renderStats();
   renderSettings();
@@ -62,6 +64,7 @@ initPath();
 initCards();
 initLessons();
 initChat();
+initPractice();
 initLexicon();
 initStats();
 initSettings();
@@ -74,6 +77,8 @@ if (languageSelect) {
     const nextLang = languageSelect.value;
     if (isLessonOpen()) closeLesson();
     if (isChatOpen()) closeChat();
+    stopPassiveMode();
+    stopPractice();
     commit((p) => { p.language = nextLang; });
     startSession();
   });
@@ -81,12 +86,13 @@ if (languageSelect) {
 
 registerView("dashboard", { onEnter: renderDashboard });
 registerView("path", { onEnter: renderPath });
-registerView("cards", { onEnter: () => startSession() });
+registerView("cards", { onEnter: () => startSession(), onLeave: stopPassiveMode });
 registerView("lessons", {
   onEnter: () => { if (!isLessonOpen()) renderLessonList(); },
   onLeave: () => { if (isLessonOpen()) closeLesson(); }
 });
 registerView("chat", { onEnter: renderChat });
+registerView("practice", { onEnter: renderPractice, onLeave: stopPractice });
 registerView("lexicon", { onEnter: renderLexicon });
 registerView("stats", { onEnter: renderStats });
 registerView("settings", { onEnter: renderSettings });

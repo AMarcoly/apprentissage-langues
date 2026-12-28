@@ -1,4 +1,4 @@
-const CACHE_NAME = "lingua-cache-v3.2.1";
+const CACHE_NAME = "lingua-cache-v3.3.0";
 const ALLOWED_FONT_ORIGINS = new Set([
   "https://fonts.googleapis.com",
   "https://fonts.gstatic.com"
@@ -16,12 +16,15 @@ const CORE_ASSETS = [
   "./data/lessons.js",
   "./data/lessons-extra.js",
   "./data/scenarios.js",
+  "./data/conjugation.js",
   "./js/main.js",
   "./js/data.js",
   "./js/router.js",
   "./js/core/dates.js",
   "./js/core/srs.js",
   "./js/core/match.js",
+  "./js/core/pronunciation.js",
+  "./js/core/practice.js",
   "./js/core/difficulty.js",
   "./js/core/ai-report.js",
   "./js/core/merge.js",
@@ -38,6 +41,7 @@ const CORE_ASSETS = [
   "./js/views/cards.js",
   "./js/views/lessons.js",
   "./js/views/chat.js",
+  "./js/views/practice.js",
   "./js/views/lexicon.js",
   "./js/views/stats.js",
   "./js/views/settings.js",

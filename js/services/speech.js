@@ -132,6 +132,44 @@ export function speak(text, { lang, rate = 1, voiceUri = "", onStatus } = {}) {
   onStatus?.(rate < 0.85 ? "Écoute lente en cours…" : "Écoute la prononciation.");
 }
 
+// Promise-based speech playback for hands-free voice chat and passive listening.
+export function speakAsync(text, { lang, rate = 1, voiceUri = "", onStatus } = {}) {
+  return new Promise((resolve) => {
+    const cleaned = cleanForSpeech(text);
+    if (!cleaned || !speechSupported) {
+      if (!speechSupported) onStatus?.("La lecture audio n’est pas disponible dans ce navigateur.");
+      resolve({ completed: false });
+      return;
+    }
+    cancelSpeech();
+    const token = playbackToken;
+    const utterance = makeUtterance(cleaned, lang, rate, voiceUri);
+    let settled = false;
+    const done = (completed) => {
+      if (settled) return;
+      settled = true;
+      resolve({ completed: completed && token === playbackToken });
+    };
+    utterance.onend = () => done(true);
+    utterance.onerror = (event) => {
+      if (!isInterruption(event)) onStatus?.("La prononciation audio n’a pas pu être lue.");
+      done(false);
+    };
+    window.speechSynthesis.speak(utterance);
+  });
+}
+
+// Plays a short pause that aborts cleanly if cancelSpeech() is called.
+export function waitSpeechGap(ms, tokenSnapshot) {
+  return new Promise((resolve) => {
+    window.setTimeout(() => resolve(tokenSnapshot === playbackToken), ms);
+  });
+}
+
+export function currentSpeechToken() {
+  return playbackToken;
+}
+
 // Plays a list of { label, text } one after the other (dialogues).
 export function speakSequence(items, { lang, rate = 0.95, voiceUri = "", onStatus, gap = 350 } = {}) {
   if (!speechSupported) {

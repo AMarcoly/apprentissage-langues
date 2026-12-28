@@ -13,6 +13,8 @@ import { checkAnswer, normalizeAnswer } from "./core/match.js";
 import { extractJsonObject, parseChatReply, normalizeSummaryReport } from "./core/ai-report.js";
 import { mergeProgress } from "./core/merge.js";
 import { resolveDifficulty, cardIdsForDifficulty } from "./core/difficulty.js";
+import { evaluatePronunciation } from "./core/pronunciation.js";
+import { filterByLevel, buildCloze, tokenizeSentence, isScrambleCorrect } from "./core/practice.js";
 
 const results = [];
 
@@ -238,6 +240,39 @@ test("difficulty: filtrage par niveau (A1, B2, Auto) et mode saisie strict B2", 
   assertEqual(cardIdsForDifficulty(all50, auto).length, 50, "Auto conserve tout le thème");
   assertEqual(auto.code, "B1");
   assert(b2.strictTyping === true && !checkAnswer("Arrivedercci", "Arrivederci", { strict: true }).ok, "B2 refuse les fautes de frappe");
+});
+
+test("pronunciation: scoring 0-100%, alignement mot-à-mot et alternatives /", () => {
+  const perfect = evaluatePronunciation(["Hello how are you"], "Hello, how are you?");
+  assertEqual(perfect.score, 100, "correspondance parfaite");
+  assertEqual(perfect.tier, "great");
+  assert(perfect.words.every((w) => w.status === "match"), "tous les mots validés");
+
+  const partial = evaluatePronunciation(["Hello are"], "Hello, how are you?");
+  assert(partial.score > 30 && partial.score < 85, "score intermédiaire");
+  assert(partial.words.some((w) => w.status === "miss"), "mots manquants détectés");
+
+  const alt = evaluatePronunciation(["Hi"], "Hi / Hello");
+  assertEqual(alt.score, 100, "alternative / acceptée");
+});
+
+test("practice: filtrage par niveau, phrase à trous (cloze) et remise en ordre", () => {
+  const verbs = [{ id: "a", level: "A1" }, { id: "b", level: "A2" }, { id: "c", level: "B2" }];
+  assertEqual(filterByLevel(verbs, "A1").map((v) => v.id), ["a"]);
+  assertEqual(filterByLevel(verbs, "A2").map((v) => v.id), ["a", "b"]);
+
+  const cloze = buildCloze({
+    prompt: "Bonjour",
+    answer: "Hello",
+    example: "Hello, how are you today?",
+    exampleFr: "Bonjour, comment allez-vous aujourd’hui ?"
+  });
+  assert(cloze && cloze.blanked.includes("______") && cloze.missing === "Hello", "trou généré sur le mot cible");
+
+  const tokens = tokenizeSentence("I like coffee.");
+  assertEqual(tokens, ["I", "like", "coffee."]);
+  assert(isScrambleCorrect(["I", "like", "coffee."], "I like coffee."), "phrase reconstruite validée");
+  assert(!isScrambleCorrect(["coffee.", "I", "like"], "I like coffee."), "ordre incorrect refusé");
 });
 
 // Render results
