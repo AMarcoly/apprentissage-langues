@@ -1,4 +1,4 @@
-const CACHE_NAME = "lingua-cache-v3.3.0";
+const CACHE_NAME = "lingua-cache-v3.4.0";
 const ALLOWED_FONT_ORIGINS = new Set([
   "https://fonts.googleapis.com",
   "https://fonts.gstatic.com"
@@ -13,6 +13,7 @@ const CORE_ASSETS = [
   "./data/vocab-en.js",
   "./data/vocab-it.js",
   "./data/vocab-es.js",
+  "./data/idioms.js",
   "./data/lessons.js",
   "./data/lessons-extra.js",
   "./data/scenarios.js",
@@ -23,6 +24,7 @@ const CORE_ASSETS = [
   "./js/core/dates.js",
   "./js/core/srs.js",
   "./js/core/match.js",
+  "./js/core/csv.js",
   "./js/core/pronunciation.js",
   "./js/core/practice.js",
   "./js/core/difficulty.js",

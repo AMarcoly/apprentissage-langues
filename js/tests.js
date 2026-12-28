@@ -15,6 +15,7 @@ import { mergeProgress } from "./core/merge.js";
 import { resolveDifficulty, cardIdsForDifficulty } from "./core/difficulty.js";
 import { evaluatePronunciation } from "./core/pronunciation.js";
 import { filterByLevel, buildCloze, tokenizeSentence, isScrambleCorrect } from "./core/practice.js";
+import { parseDelimitedCards, serializeToCsv, serializeToAnkiTsv } from "./core/csv.js";
 
 const results = [];
 
@@ -273,6 +274,20 @@ test("practice: filtrage par niveau, phrase à trous (cloze) et remise en ordre"
   assertEqual(tokens, ["I", "like", "coffee."]);
   assert(isScrambleCorrect(["I", "like", "coffee."], "I like coffee."), "phrase reconstruite validée");
   assert(!isScrambleCorrect(["coffee.", "I", "like"], "I like coffee."), "ordre incorrect refusé");
+});
+
+test("csv: import/export CSV & Anki TSV (virgules entre guillemets et en-têtes #)", () => {
+  const sample = [
+    { prompt: "À bientôt", answer: "See you soon", example: "See you soon, my friend!", exampleFr: "À bientôt, mon ami !" },
+    { prompt: "Bonjour", answer: "Hello", example: "", exampleFr: "" }
+  ];
+  const fromCsv = parseDelimitedCards(serializeToCsv(sample));
+  assertEqual(fromCsv.length, 2);
+  assertEqual(fromCsv[0].example, "See you soon, my friend!");
+
+  const fromAnki = parseDelimitedCards(serializeToAnkiTsv(sample));
+  assertEqual(fromAnki.length, 2);
+  assertEqual(fromAnki[1].answer, "Hello");
 });
 
 // Render results

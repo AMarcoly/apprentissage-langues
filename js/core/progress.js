@@ -226,7 +226,7 @@ export function normalizeProgress(saved, catalog = {}, today = todayIso()) {
       .slice(0, 40)
       .map((item) => normalizeSummaryReport(item, item));
 
-    const validThemeWithCustom = (theme) => validTheme(theme) || theme === "custom";
+    const validThemeWithCustom = (theme) => validTheme(theme) || theme === "custom" || theme === "favorites" || theme === "hard";
     out.activeTheme[lang] = validThemeWithCustom(src.activeTheme?.[lang]) ? src.activeTheme[lang] : "all";
 
     for (const name of CHECKPOINTS) {

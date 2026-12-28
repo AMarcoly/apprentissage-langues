@@ -16,7 +16,8 @@ Application web progressive (PWA) d’apprentissage de l’anglais, de l’itali
 - **`v3.0.0`** : **Comptes utilisateurs & synchronisation multi-appareils Supabase** avec **fusion intelligente hors-ligne**.
 - **`v3.1.1`** : connexion **Google OAuth PKCE** + durcissement sécurité (CSP stricte, Service Worker sans cache API, moindres privilèges Postgres).
 - **`v3.2.1`** : **niveaux de difficulté sélectionnables** (`Auto`, `A1`, `A2`, `B1`, `B2` impactant le vocabulaire, la rigueur de saisie, la vitesse audio, les leçons et le tuteur IA) + **refonte responsive** PC, tablette, iPhone (`viewport-fit=cover`, safe-area, barre mobile 5 onglets + tiroir *Plus*) et Android.
-- **`v3.3.0`** *(version actuelle)* : **Atelier pratique** (conjugaison interactive EN/IT/ES, phrases à trous & remise en ordre, mini-jeu d’association rapide chronométré) + **Oral & IA avancés** (mode **conversation vocale mains-libres** dans le Tuteur IA, **feedback de prononciation détaillé** avec score % mot-à-mot, et **mode Écoute passive / Podcast** dans les flashcards).
+- **`v3.3.0`** : **Atelier pratique** (conjugaison interactive EN/IT/ES, phrases à trous & remise en ordre, mini-jeu d’association rapide chronométré) + **Oral & IA avancés** (mode **conversation vocale mains-libres** dans le Tuteur IA, **feedback de prononciation détaillé** avec score % mot-à-mot, et **mode Écoute passive / Podcast** dans les flashcards).
+- **`v3.4.0`** *(version actuelle)* : **Pack Expressions idiomatiques & phrasal verbs B1/B2** (+50 expressions par langue EN/IT/ES, soit 550 cartes/langue), **import/export CSV & Anki (.txt)**, **révision ciblée Favoris ★ & Difficiles ⚑**, **Défi quotidien 3 minutes** dans l’Atelier pratique et **CI GitHub Actions** (`node scripts/run-tests.mjs`).
 
 ## Lancer en local
 

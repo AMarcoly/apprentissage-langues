@@ -4,7 +4,10 @@ import { deckFor, themes, themeById, LANGUAGE_META } from "../data.js";
 import { todayIso } from "../core/dates.js";
 import { isDue, masteryLevel } from "../core/srs.js";
 import { normalizeAnswer } from "../core/match.js";
+import { parseDelimitedCards, serializeToCsv, serializeToAnkiTsv } from "../core/csv.js";
 import { speak } from "../services/speech.js";
+import { showView } from "../router.js";
+import { startSession } from "./cards.js";
 
 const els = {};
 const PAGE_SIZE = 40;
@@ -19,6 +22,28 @@ function toggleInList(list, id) {
   const idx = list.indexOf(id);
   if (idx >= 0) list.splice(idx, 1);
   else list.push(id);
+}
+
+function downloadTextFile(filename, content, mimeType) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+function launchTargetedReview(themeKey) {
+  const p = getProgress();
+  const lang = p.language;
+  const list = themeKey === "favorites" ? p.favorites[lang] : p.hardCards[lang];
+  if (!list || list.length === 0) return;
+  commit((prog) => { prog.activeTheme[lang] = themeKey; });
+  showView("cards");
+  startSession({ reset: true, mode: "practice" });
 }
 
 function allEntriesForLang(p, lang) {
@@ -50,6 +75,16 @@ export function renderLexicon() {
 
   els.langLabel.textContent = meta.label;
   populateThemeFilter(p, lang);
+  if (els.reviewFavBtn) {
+    const n = p.favorites[lang].length;
+    els.reviewFavBtn.disabled = n === 0;
+    els.reviewFavBtn.textContent = `★ Réviser mes favoris (${n})`;
+  }
+  if (els.reviewHardBtn) {
+    const n = p.hardCards[lang].length;
+    els.reviewHardBtn.disabled = n === 0;
+    els.reviewHardBtn.textContent = `⚑ Réviser mes difficiles (${n})`;
+  }
 
   const q = normalizeAnswer(searchQuery);
   const filtered = allEntriesForLang(p, lang).filter((card) => {
@@ -188,7 +223,77 @@ export function initLexicon() {
     customAnswer: $("#custom-answer"),
     customExample: $("#custom-example"),
     customExampleFr: $("#custom-example-fr"),
-    customStatus: $("#custom-card-status")
+    customStatus: $("#custom-card-status"),
+    importCsvInput: $("#lexicon-import-csv"),
+    exportCsvBtn: $("#lexicon-export-csv"),
+    exportAnkiBtn: $("#lexicon-export-anki"),
+    reviewFavBtn: $("#lexicon-review-favorites"),
+    reviewHardBtn: $("#lexicon-review-hard")
+  });
+
+  els.reviewFavBtn?.addEventListener("click", () => launchTargetedReview("favorites"));
+  els.reviewHardBtn?.addEventListener("click", () => launchTargetedReview("hard"));
+
+  els.exportCsvBtn?.addEventListener("click", () => {
+    const p = getProgress();
+    const lang = p.language;
+    const custom = p.customCards[lang] || [];
+    const cards = custom.length > 0 ? custom : deckFor(lang);
+    const label = custom.length > 0 ? "carnet" : "catalogue";
+    downloadTextFile(`lingua-${lang}-${label}.csv`, serializeToCsv(cards), "text/csv;charset=utf-8");
+    els.customStatus.textContent = `${plural(cards.length, "carte exportée", "cartes exportées")} en CSV.`;
+  });
+
+  els.exportAnkiBtn?.addEventListener("click", () => {
+    const p = getProgress();
+    const lang = p.language;
+    const custom = p.customCards[lang] || [];
+    const cards = custom.length > 0 ? custom : deckFor(lang);
+    const label = custom.length > 0 ? "carnet" : "catalogue";
+    downloadTextFile(`lingua-${lang}-${label}-anki.txt`, serializeToAnkiTsv(cards), "text/plain;charset=utf-8");
+    els.customStatus.textContent = `${plural(cards.length, "carte exportée", "cartes exportées")} au format Anki (.txt).`;
+  });
+
+  els.importCsvInput?.addEventListener("change", async () => {
+    const file = els.importCsvInput.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = parseDelimitedCards(text);
+      if (parsed.length === 0) {
+        els.customStatus.textContent = "Aucune carte valide trouvée (format attendu : Français, Traduction, Exemple optionnel).";
+        return;
+      }
+      const p = getProgress();
+      const lang = p.language;
+      const existingKeys = new Set(
+        (p.customCards[lang] || []).map((c) => `${c.prompt.toLowerCase()}::${c.answer.toLowerCase()}`)
+      );
+      const toAdd = [];
+      for (const item of parsed) {
+        const key = `${item.prompt.toLowerCase()}::${item.answer.toLowerCase()}`;
+        if (existingKeys.has(key)) continue;
+        existingKeys.add(key);
+        toAdd.push({
+          id: `c-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+          theme: "custom",
+          ...item
+        });
+      }
+      if (toAdd.length > 0) {
+        commit((prog) => {
+          prog.customCards[lang] = toAdd.concat(prog.customCards[lang]);
+        });
+      }
+      const skipped = parsed.length - toAdd.length;
+      els.customStatus.textContent = toAdd.length > 0
+        ? `${plural(toAdd.length, "carte importée", "cartes importées")} dans ton carnet${skipped ? ` (${skipped} doublon(s) ignoré(s))` : ""} !`
+        : "Toutes les cartes de ce fichier sont déjà dans ton carnet.";
+    } catch {
+      els.customStatus.textContent = "Impossible de lire ce fichier CSV/Anki.";
+    } finally {
+      els.importCsvInput.value = "";
+    }
   });
 
   els.search.addEventListener("input", () => {

@@ -74,5 +74,12 @@ window.LinguaData.themes = [
     shortLabel: "Adjectifs & liens",
     goal: "work",
     description: "Nuancer ses propos, décrire et relier ses idées."
+  },
+  {
+    id: "idioms",
+    label: "Expressions & phrasal verbs (B1/B2)",
+    shortLabel: "Idiomes B1/B2",
+    goal: "work",
+    description: "Tournures idiomatiques, phrasal verbs et expressions naturelles."
   }
 ];

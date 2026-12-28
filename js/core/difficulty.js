@@ -81,6 +81,11 @@ export function cardIdsForDifficulty(cardIds, profile) {
       matched.push(id); // always keep custom notebook cards
       continue;
     }
+    // Idioms & phrasal verbs pack (indices >= 500) targets B1/B2
+    if (id >= 500) {
+      if (profile.code === "B1" || profile.code === "B2") matched.push(id);
+      continue;
+    }
     const posInTheme = id % 50;
     if (posInTheme >= profile.minPos && posInTheme < profile.maxPos) {
       matched.push(id);

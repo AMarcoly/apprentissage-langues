@@ -28,6 +28,12 @@ export function themeById(id) {
   if (id === "custom") {
     return { id: "custom", label: "Carnet personnel", shortLabel: "Carnet", description: "Tes mots et expressions ajoutés." };
   }
+  if (id === "favorites") {
+    return { id: "favorites", label: "Favoris ★", shortLabel: "Favoris ★", description: "Tes cartes marquées en favori." };
+  }
+  if (id === "hard") {
+    return { id: "hard", label: "Mots difficiles ⚑", shortLabel: "Difficiles ⚑", description: "Tes cartes marquées comme difficiles." };
+  }
   return themes.find((theme) => theme.id === id) || null;
 }
 
@@ -47,9 +53,15 @@ export function lessonsFor(lang) {
 }
 
 const themeIdCache = new Map();
-export function cardIdsForTheme(lang, themeId = "all", customCards = []) {
+export function cardIdsForTheme(lang, themeId = "all", customCards = [], extraLists = {}) {
   if (themeId === "custom") {
     return customCards.map((card) => card.id);
+  }
+  if (themeId === "favorites") {
+    return Array.isArray(extraLists.favorites) ? [...extraLists.favorites] : [];
+  }
+  if (themeId === "hard") {
+    return Array.isArray(extraLists.hardCards) ? [...extraLists.hardCards] : [];
   }
   const key = `${lang}:${themeId}`;
   if (!themeIdCache.has(key)) {

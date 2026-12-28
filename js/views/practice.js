@@ -12,8 +12,9 @@ const els = {};
 const CONJ_ROUND_SIZE = 8;
 const SENTENCE_ROUND_SIZE = 8;
 const MATCH_PAIRS = 6;
+const CHALLENGE_DURATION_SEC = 180;
 
-let activeTab = "conjugation"; // "conjugation" | "sentences" | "match"
+let activeTab = "conjugation"; // "conjugation" | "sentences" | "match" | "challenge"
 let stateLang = null;
 
 // --- Conjugation state ---
@@ -44,6 +45,18 @@ let matchElapsedSec = 0;
 let matchTimerId = null;
 let matchDone = false;
 
+// --- Daily 3-minute challenge state ---
+let chalRunning = false;
+let chalDone = false;
+let chalTimeLeft = CHALLENGE_DURATION_SEC;
+let chalTimerId = null;
+let chalQuestions = []; // { kind, prompt, sub, choices, answer, speakText }
+let chalIndex = 0;
+let chalScore = 0;
+let chalStreak = 0;
+let chalBestStreak = 0;
+let chalLastFeedback = null; // { ok, expected }
+
 const currentLang = () => getProgress().language;
 const currentDiff = () => {
   const p = getProgress();
@@ -69,9 +82,17 @@ function stopMatchTimer() {
   }
 }
 
+function stopChallengeTimer() {
+  if (chalTimerId) {
+    window.clearInterval(chalTimerId);
+    chalTimerId = null;
+  }
+}
+
 export function stopPractice() {
   cancelSpeech();
   stopMatchTimer();
+  stopChallengeTimer();
 }
 
 // ============================================================
@@ -706,6 +727,185 @@ function renderMatchGame() {
 }
 
 // ============================================================
+// 4. DAILY 3-MINUTE CHALLENGE
+// ============================================================
+function buildDailyChallengeQuestions() {
+  const lang = currentLang();
+  const deck = deckFor(lang);
+  const diff = currentDiff();
+  const seed = `daily-challenge:${lang}:${todayIso()}:${diff.code}`;
+  const ids = cardIdsForDifficulty(deck.map((_, i) => i), diff);
+  const shuffledIds = seededShuffle(ids.map(String), seed).map((x) => Number(x.text));
+
+  const questions = [];
+  const total = Math.min(24, shuffledIds.length);
+
+  for (let i = 0; i < total; i += 1) {
+    const id = shuffledIds[i];
+    const card = cardById(lang, id);
+    if (!card) continue;
+
+    // Collect 3 distractors
+    const distractors = [];
+    for (let k = 1; k < shuffledIds.length && distractors.length < 3; k += 1) {
+      const other = cardById(lang, shuffledIds[(i + k * 7) % shuffledIds.length]);
+      if (other && other.answer !== card.answer && !distractors.includes(other.answer)) {
+        distractors.push(other.answer);
+      }
+    }
+
+    const cloze = i % 3 === 2 ? buildCloze(card) : null;
+    if (cloze) {
+      const cDistractors = distractors.map((d) => String(d).split("/")[0].replace(/\([^)]*\)/g, "").trim()).filter((d) => d && d.toLowerCase() !== cloze.missing.toLowerCase());
+      const choices = seededShuffle([cloze.missing, ...cDistractors.slice(0, 3)], `${seed}:q:${i}`).map((x) => x.text);
+      questions.push({
+        kind: "PHRASE À TROUS",
+        prompt: cloze.blanked,
+        sub: cloze.translationFr,
+        choices,
+        answer: cloze.missing,
+        speakText: cloze.sentence
+      });
+    } else {
+      const choices = seededShuffle([card.answer, ...distractors], `${seed}:q:${i}`).map((x) => x.text);
+      questions.push({
+        kind: "TRADUCTION RAPIDE",
+        prompt: card.prompt,
+        sub: card.exampleFr || "",
+        choices,
+        answer: card.answer,
+        speakText: card.answer
+      });
+    }
+  }
+  return questions;
+}
+
+function finishDailyChallenge() {
+  stopChallengeTimer();
+  chalRunning = false;
+  chalDone = true;
+  if (chalIndex > 0) {
+    commit((p) => { recordActivity(p, todayIso()); });
+  }
+  renderPractice();
+}
+
+function startDailyChallenge() {
+  stopChallengeTimer();
+  chalQuestions = buildDailyChallengeQuestions();
+  chalIndex = 0;
+  chalScore = 0;
+  chalStreak = 0;
+  chalBestStreak = 0;
+  chalTimeLeft = CHALLENGE_DURATION_SEC;
+  chalLastFeedback = null;
+  chalRunning = true;
+  chalDone = false;
+
+  chalTimerId = window.setInterval(() => {
+    if (!chalRunning) return;
+    chalTimeLeft = Math.max(0, chalTimeLeft - 1);
+    const el = $("#practice-challenge-timer");
+    if (el) el.textContent = `⏱ ${formatTimer(chalTimeLeft)}`;
+    if (chalTimeLeft <= 0) finishDailyChallenge();
+  }, 1000);
+
+  renderPractice();
+}
+
+function answerDailyChallenge(choice) {
+  const q = chalQuestions[chalIndex];
+  if (!q || !chalRunning) return;
+  const ok = choice === q.answer;
+  if (ok) {
+    chalScore += 1;
+    chalStreak += 1;
+    chalBestStreak = Math.max(chalBestStreak, chalStreak);
+    say(q.speakText, 1.05);
+  } else {
+    chalStreak = 0;
+  }
+  chalLastFeedback = { ok, expected: q.answer };
+  chalIndex += 1;
+  if (chalIndex >= chalQuestions.length) {
+    finishDailyChallenge();
+    return;
+  }
+  renderPractice();
+}
+
+function renderDailyChallenge() {
+  const diff = currentDiff();
+
+  if (!chalRunning && !chalDone) {
+    setContent(els.stage,
+      h("div", { class: "practice-summary" },
+        h("p", { class: "eyebrow", text: `DÉFI DU ${todayIso()} · ${diff.badge}` }),
+        h("h2", { text: "Défi express · 3 minutes" }),
+        h("p", { class: "muted", text: "Enchaîne jusqu’à 24 questions rapides (vocabulaire, idiomes et phrases à trous) en 3 minutes pour booster ta régularité." }),
+        h("button", { type: "button", class: "button button-dark", text: "🔥 Lancer le défi (03:00)", onClick: startDailyChallenge })
+      )
+    );
+    return;
+  }
+
+  const toolbar = h("div", { class: "practice-toolbar" },
+    h("span", { class: "subtle-tag", id: "practice-challenge-timer", text: `⏱ ${formatTimer(chalTimeLeft)}` }),
+    h("span", { class: "subtle-tag", text: `✓ ${chalScore} / ${chalIndex}` }),
+    chalStreak >= 2 ? h("span", { class: "card-srs-badge mastered", text: `🔥 Série ×${chalStreak}` }) : null,
+    h("button", { type: "button", class: "button button-outline", text: "↻ Recommencer", onClick: startDailyChallenge })
+  );
+
+  if (chalDone) {
+    const pct = chalIndex > 0 ? Math.round((chalScore / chalIndex) * 100) : 0;
+    const elapsed = CHALLENGE_DURATION_SEC - chalTimeLeft;
+    setContent(els.stage,
+      toolbar,
+      h("div", { class: "practice-summary" },
+        h("p", { class: "eyebrow", text: "DÉFI QUOTIDIEN TERMINÉ !" }),
+        h("h2", { text: `${chalScore} bonnes réponses (${pct} %)` }),
+        h("p", { class: "muted", text: `Temps : ${formatTimer(elapsed)} · Meilleure série : ${chalBestStreak} d’affilée.` }),
+        h("button", { type: "button", class: "button button-dark", text: "Rejouer le défi du jour", onClick: startDailyChallenge })
+      )
+    );
+    return;
+  }
+
+  const q = chalQuestions[chalIndex];
+  setContent(els.stage,
+    toolbar,
+    h("div", { class: "practice-card" },
+      h("div", { class: "card-badges" },
+        h("span", { class: "card-language", text: q.kind }),
+        h("span", { class: "card-theme-badge", text: `Question ${chalIndex + 1} / ${chalQuestions.length}` })
+      ),
+      h("p", { class: "practice-sentence", text: q.prompt }),
+      q.sub ? h("p", { class: "muted", text: q.sub }) : null,
+      h("div", { class: "card-qcm-options" },
+        ...q.choices.map((choice) =>
+          h("button", {
+            type: "button",
+            class: "quiz-option card-qcm-option",
+            text: choice,
+            onClick: () => answerDailyChallenge(choice)
+          })
+        )
+      ),
+      chalLastFeedback
+        ? h("div", {
+            class: chalLastFeedback.ok ? "exercise-feedback ok" : "exercise-feedback hint",
+            style: "margin-top: 12px;",
+            text: chalLastFeedback.ok
+              ? `✓ Bien joué ! (« ${chalLastFeedback.expected} »)`
+              : `Précédente : « ${chalLastFeedback.expected} »`
+          })
+        : null
+    )
+  );
+}
+
+// ============================================================
 // PUBLIC RENDER & INIT
 // ============================================================
 function ensureInitialized() {
@@ -716,7 +916,10 @@ function ensureInitialized() {
     conjQueue = [];
     sentQueue = [];
     matchLeft = [];
+    chalRunning = false;
+    chalDone = false;
     stopMatchTimer();
+    stopChallengeTimer();
   }
   if (activeTab === "conjugation" && conjQueue.length === 0) startConjugation();
   if (activeTab === "sentences" && sentQueue.length === 0) startSentences();
@@ -745,9 +948,11 @@ export function renderPractice() {
   } else if (activeTab === "sentences") {
     if (sentQueue.length === 0) { startSentences(); return; }
     renderSentences();
-  } else {
+  } else if (activeTab === "match") {
     if (matchLeft.length === 0) { startMatchGame(); return; }
     renderMatchGame();
+  } else {
+    renderDailyChallenge();
   }
 }
 
@@ -762,6 +967,7 @@ export function initPractice() {
       const nextTab = btn.dataset.practiceTab;
       if (nextTab === activeTab) return;
       stopMatchTimer();
+      stopChallengeTimer();
       cancelSpeech();
       activeTab = nextTab;
       renderPractice();

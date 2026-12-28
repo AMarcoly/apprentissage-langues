@@ -97,8 +97,13 @@ export function availability(themeId = currentTheme()) {
   const p = getProgress();
   const lang = p.language;
   const today = todayIso();
-  const rawIds = cardIdsForTheme(lang, themeId, p.customCards[lang]);
-  const ids = cardIdsForDifficulty(rawIds, currentDifficulty());
+  const rawIds = cardIdsForTheme(lang, themeId, p.customCards[lang], {
+    favorites: p.favorites[lang],
+    hardCards: p.hardCards[lang]
+  });
+  const ids = (themeId === "favorites" || themeId === "hard")
+    ? rawIds
+    : cardIdsForDifficulty(rawIds, currentDifficulty());
   const srsMap = p.srs[lang];
   const unseen = unseenCardIds(ids, srsMap).length;
   const newLeft = Math.max(0, p.settings.newPerDay - newCardsToday(p, lang, today));
@@ -139,8 +144,13 @@ export function startSession({ reset = false, mode = "srs", extraNew = false } =
       stats: { ...saved.stats }
     };
   } else {
-    const rawIds = cardIdsForTheme(lang, currentTheme(), p.customCards[lang]);
-    const ids = cardIdsForDifficulty(rawIds, currentDifficulty());
+    const rawIds = cardIdsForTheme(lang, currentTheme(), p.customCards[lang], {
+      favorites: p.favorites[lang],
+      hardCards: p.hardCards[lang]
+    });
+    const ids = (currentTheme() === "favorites" || currentTheme() === "hard")
+      ? rawIds
+      : cardIdsForDifficulty(rawIds, currentDifficulty());
     const size = p.settings.sessionSize;
     let queue;
     if (mode === "practice") {
@@ -392,8 +402,13 @@ function startPassiveMode() {
   const lang = p.language;
   let ids = session.queue.length > 0 ? [...session.queue] : [];
   if (ids.length === 0) {
-    const rawIds = cardIdsForTheme(lang, currentTheme(), p.customCards[lang]);
-    ids = cardIdsForDifficulty(rawIds, currentDifficulty()).slice(0, 20);
+    const rawIds = cardIdsForTheme(lang, currentTheme(), p.customCards[lang], {
+      favorites: p.favorites[lang],
+      hardCards: p.hardCards[lang]
+    });
+    ids = ((currentTheme() === "favorites" || currentTheme() === "hard")
+      ? rawIds
+      : cardIdsForDifficulty(rawIds, currentDifficulty())).slice(0, 20);
   }
   if (ids.length === 0) return;
 
@@ -443,6 +458,22 @@ function populateControls() {
     options.push(h("option", {
       value: "custom",
       text: `Carnet personnel (${cLearned}/${cIds.length}${cDue ? ` · ${cDue} à revoir` : ""})`
+    }));
+  }
+  const favIds = p.favorites[lang] || [];
+  if (favIds.length > 0) {
+    const fDue = countDue(favIds, p.srs[lang], today);
+    options.push(h("option", {
+      value: "favorites",
+      text: `★ Favoris (${favIds.length}${fDue ? ` · ${fDue} à revoir` : ""})`
+    }));
+  }
+  const hardIds = p.hardCards[lang] || [];
+  if (hardIds.length > 0) {
+    const hDue = countDue(hardIds, p.srs[lang], today);
+    options.push(h("option", {
+      value: "hard",
+      text: `⚑ Difficiles (${hardIds.length}${hDue ? ` · ${hDue} à revoir` : ""})`
     }));
   }
   for (const theme of themes) {

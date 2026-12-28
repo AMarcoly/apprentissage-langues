@@ -26,6 +26,7 @@
     <script src="data/vocab-en.js" defer></script>
     <script src="data/vocab-it.js" defer></script>
     <script src="data/vocab-es.js" defer></script>
+    <script src="data/idioms.js" defer></script>
     <script src="data/lessons.js" defer></script>
     <script src="data/lessons-extra.js" defer></script>
     <script src="data/scenarios.js" defer></script>
@@ -647,6 +648,9 @@
               <button class="practice-tab" type="button" role="tab" aria-selected="false" data-practice-tab="match">
                 <span aria-hidden="true">⚡</span> Association rapide
               </button>
+              <button class="practice-tab" type="button" role="tab" aria-selected="false" data-practice-tab="challenge">
+                <span aria-hidden="true">🔥</span> Défi 3 min
+              </button>
             </div>
 
             <div id="practice-stage"></div>
@@ -671,6 +675,14 @@
                 <button class="button button-dark" type="submit">+ Ajouter au carnet</button>
               </form>
               <p class="muted" id="custom-card-status" aria-live="polite" style="margin-top: 8px;"></p>
+              <div class="settings-inline-actions" style="margin-top: 12px; flex-wrap: wrap;">
+                <label class="button button-outline import-button" for="lexicon-import-csv">↑ Importer CSV / Anki</label>
+                <input class="sr-only" id="lexicon-import-csv" type="file" accept=".csv,.tsv,.txt,text/csv,text/plain">
+                <button class="button button-outline" id="lexicon-export-csv" type="button">↓ Exporter CSV</button>
+                <button class="button button-outline" id="lexicon-export-anki" type="button">↓ Exporter Anki (.txt)</button>
+                <button class="button button-outline" id="lexicon-review-favorites" type="button">★ Réviser mes favoris (0)</button>
+                <button class="button button-outline" id="lexicon-review-hard" type="button">⚑ Réviser mes difficiles (0)</button>
+              </div>
             </article>
 
             <div class="lexicon-toolbar">
